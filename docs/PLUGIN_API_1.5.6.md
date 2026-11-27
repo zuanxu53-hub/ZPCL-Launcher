@@ -1,13 +1,13 @@
 # 插件接口清单（1.5.6 新增）
 
 > 统计口径：`pages.json` 里插件可用的**积木（block）**与**动作（action）**。
-> 本次会话一共新增 **17 种积木 + 12 个动作**，另有 1 处增强（`hint` 支持等级）。
+> 本次会话一共新增 **37 种积木 + 22 个动作**，另有 1 处增强（`hint` 支持等级）。
 >
-> 累计（含原有）：积木 **28** 种、动作 **21** 个。老启动器遇到不认识的 `type` 会**整块跳过**，不会崩。
+> 累计（含原有）：积木 **48** 种、动作 **31** 个。老启动器遇到不认识的 `type` 会**整块跳过**，不会崩。
 
 ---
 
-## 一、新增积木（17 种）
+## 一、第一~三批积木（17 种）
 
 | # | `type` | 关键字段 | 渲染效果 |
 |---|---|---|---|
@@ -65,7 +65,7 @@
 
 ---
 
-## 二、新增动作（12 个）
+## 二、第一~三批动作（12 个）
 
 | # | `type` | 字段 | 行为 |
 |---|---|---|---|
@@ -112,3 +112,73 @@
 | < 1.5.6 | 不认识的 `type` 整块跳过；`hint` 的 `level` 被忽略（仍弹提示） |
 
 因此新插件可以放心使用这些积木，只是老版本上看不到那几块。
+
+---
+
+## 五、第四批：20 种积木 + 10 个动作
+
+### 积木
+
+| # | `type` | 字段 | 渲染效果 |
+|---|---|---|---|
+| 1 | `avatar` | `resource`、`text`、`hint` | 头像 + 主副标题 |
+| 2 | `banner` | `resource`、`text`、`hint` | 头图 + 文字说明 |
+| 3 | `chips` | `items` | 自动换行的标签组 |
+| 4 | `timeline` | `items`、`current` | 纵向时间线，`current` 及之前高亮 |
+| 5 | `accordion` | `title`、`blocks` | 可折叠面板，默认收起 |
+| 6 | `spinner` | `text` | 转圈 + 灰字，加载态 |
+| 7 | `rating` | `value`、`max` | 星级，`max` 默认 5、最大 20 |
+| 8 | `keycap` | `text` | 等宽按键样式 |
+| 9 | `highlight` | `text` | 主色浅底高亮块 |
+| 10 | `field_row` | `text`、`value`、`action` | 设置项样式，整行可点 |
+| 11 | `section_header` | `text`、`badge` | 段落头 + 右侧徽标 |
+| 12 | `image_gallery` | `resources` | 横向滚动多图 |
+| 13 | `kv_grid` | `items` | 两列键值，每项写 `键|值` |
+| 14 | `notice_list` | `items`、`level` | 多条提示，`level` 同 `notice` |
+| 15 | `badge_row` | `items` | 一行徽标 |
+| 16 | `footer` | `text` | 居中页脚小字 |
+| 17 | `checklist` | `items` | 勾选清单，写 `文本|1` 表示已完成 |
+| 18 | `columns` | `blocks` | 等分多栏，栏内还能放积木 |
+| 19 | `stat_row` | `items` | 横排指标，每项写 `值|说明` |
+| 20 | `card_list` | `items`、`action` | 卡片列表，每项写 `标题|说明` |
+
+### 动作
+
+| # | `type` | 字段 | 行为 |
+|---|---|---|---|
+| 1 | `sms` | `number`、`text` | 打开系统短信编写界面，**不直接发出** |
+| 2 | `vibrate` | `duration` | 短震动，50~1000 ms，默认 150 |
+| 3 | `tts` | `text` | 用系统语音引擎朗读 |
+| 4 | `clear_inputs` | — | 清空本页所有 `input` 的值 |
+| 5 | `set_input` | `key`、`value` | 给某个 `input` 设默认值 |
+| 6 | `permission` | `package` | 跳应用权限页；不填指当前插件 |
+| 7 | `battery_optimization` | — | 跳电池优化白名单页 |
+| 8 | `install_unknown` | `package` | 跳「安装未知应用」授权页；不填指启动器 |
+| 9 | `refresh` | — | 重新读一遍所有启用插件的 `pages.json` |
+| 10 | `open_file` | `path` | 用系统应用打开本地文件（走 FileProvider） |
+
+### 示例
+
+```json
+{
+  "type": "row",
+  "blocks": [
+    { "type": "button", "text": "震一下",
+      "action": { "type": "vibrate", "duration": 120 } },
+    { "type": "button", "text": "朗读",
+      "action": { "type": "tts", "text": "插件协议第四批接口" } },
+    { "type": "button", "text": "清空输入",
+      "action": { "type": "clear_inputs" } },
+    { "type": "button", "text": "重新加载",
+      "action": { "type": "refresh" } }
+  ]
+}
+```
+
+`showcase` 页在示例插件（`zpcl-plugin-health-1.2.0.apk`）里可以直接点着看。
+
+### 边界补充
+
+- `sms` / `tts` / `vibrate` 都是系统能力，启动器只负责调起，`发送`、`发音`、`震动时长`的结果不由启动器负责；
+- `open_file` 只把 URI 交给系统应用，需要设备上装有能处理该类型的程序；
+- `refresh` 重读的是**所有启用插件**的页面，不只是发起动作的那个插件。

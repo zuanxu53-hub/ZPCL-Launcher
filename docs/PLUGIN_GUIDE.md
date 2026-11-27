@@ -211,6 +211,26 @@ assets/zplugin/
 | `steps`              | `items`、`current`                  | 步骤条，`current` 之前的都高亮                           |
 | `labelled_divider`   | `text`                             | 中间带文字的分割线                                      |
 | `input`              | `key`、`text`、`value`、`secret`     | 文本输入；`secret: true` 按密码显示；值由 `submit` 动作取走      |
+| `avatar`            | `resource`、`text`、`hint`  | 头像 + 主副标题                                       |
+| `banner`            | `resource`、`text`、`hint`  | 头图 + 文字说明                                       |
+| `chips`             | `items`                     | 自动换行的标签组                                      |
+| `timeline`          | `items`、`current`           | 纵向时间线，`current` 及之前高亮                         |
+| `accordion`         | `title`、`blocks`            | 可折叠面板，默认收起                                    |
+| `spinner`           | `text`                      | 转圈 + 灰字，加载态                                    |
+| `rating`            | `value`、`max`               | 星级，`max` 默认 5                                    |
+| `keycap`            | `text`                      | 等宽按键样式                                          |
+| `highlight`         | `text`                      | 主色浅底高亮块                                        |
+| `field_row`         | `text`、`value`、`action`     | 设置项样式，整行可点                                    |
+| `section_header`    | `text`、`badge`              | 段落头 + 右侧徽标                                     |
+| `image_gallery`     | `resources`                 | 横向滚动多图                                          |
+| `kv_grid`           | `items`                     | 两列键值，每项写 `键|值`                                |
+| `notice_list`       | `items`、`level`             | 多条提示                                             |
+| `badge_row`         | `items`                     | 一行徽标                                             |
+| `footer`            | `text`                      | 居中页脚小字                                          |
+| `checklist`         | `items`                     | 勾选清单，写 `文本|1` 表示已完成                         |
+| `columns`           | `blocks`                    | 等分多栏                                             |
+| `stat_row`          | `items`                     | 横排指标，每项写 `值|说明`                               |
+| `card_list`         | `items`、`action`            | 卡片列表，每项写 `标题|说明`                             |
 
 ### 5.5 动作（action）
 
@@ -237,6 +257,16 @@ assets/zplugin/
 | `system_settings` | `which`        | 跳系统设置：`wifi`/`app`/`display`/`storage`/`battery`       |
 | `submit`   | `method`       | 把本页所有 `input` 的值打包成 JSON 调插件方法，返回 `message` 弹成提示 |
 | `dialog`   | `title`、`text`、`danger`、`then` | 先弹原生确认框，确认后才执行 `then`（可嵌套任意动作） |
+| `sms`      | `number`、`text` | 打开短信编写界面（不直接发出）                            |
+| `vibrate`  | `duration`       | 短震动，50~1000 ms，默认 150                       |
+| `tts`      | `text`           | 系统语音引擎朗读                                      |
+| `clear_inputs` | —           | 清空本页所有 `input` 的值                              |
+| `set_input`| `key`、`value`   | 给某个 `input` 设默认值                               |
+| `permission` | `package`      | 跳应用权限页；不填指当前插件                              |
+| `battery_optimization` | —     | 跳电池优化白名单页                                    |
+| `install_unknown` | `package`   | 跳「安装未知应用」授权页；不填指启动器                       |
+| `refresh`  | —                | 重新读一遍所有启用插件的 `pages.json`                   |
+| `open_file`| `path`           | 用系统应用打开本地文件（走 FileProvider）                 |
 
 
 ## 六、数据通道（版本列表 / 网盘源）
