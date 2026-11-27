@@ -158,6 +158,17 @@ sealed interface PclPluginBlock {
     data class Checkbox(val text: String, val checked: Boolean, val action: PclPluginAction?) :
         PclPluginBlock
 
+    /**
+     * 文本输入框。[key] 是取值用的名字，`submit` 动作会把它连同页面上的其它输入一起发给插件。
+     * [secret] = true 时按密码显示。
+     */
+    data class Input(
+        val key: String,
+        val hint: String = "",
+        val value: String = "",
+        val secret: Boolean = false,
+    ) : PclPluginBlock
+
     /** 数值滑条。[value] 0..1。 */
     data class Slider(val text: String, val value: Float, val action: PclPluginAction?) :
         PclPluginBlock
@@ -186,6 +197,17 @@ sealed interface PclPluginBlock {
 sealed interface PclPluginAction {
     /** 弹一条底部提示。[level] 取 `blue`（默认）/ `green` / `red`。 */
     data class Hint(val text: String, val level: String = "blue") : PclPluginAction
+
+    /** 把本页所有 `input` 的值发给插件（JSON 作为 arg），返回里的 `message` 弹成提示。 */
+    data class Submit(val method: String) : PclPluginAction
+
+    /** 二次确认：先弹原生确认框，确认后才执行 [then]。 */
+    data class Confirm(
+        val title: String,
+        val text: String,
+        val danger: Boolean = false,
+        val then: PclPluginAction? = null,
+    ) : PclPluginAction
 
     /** 系统分享。 */
     data class Share(val text: String) : PclPluginAction
@@ -254,6 +276,7 @@ sealed interface PclPluginAction {
 
 private data class ActionJson(
     @SerializedName("type") val type: String? = null,
+    @SerializedName("title") val title: String? = null,
     @SerializedName("text") val text: String? = null,
     @SerializedName("id") val id: String? = null,
     @SerializedName("value") val value: String? = null,
@@ -266,6 +289,8 @@ private data class ActionJson(
     @SerializedName("subject") val subject: String? = null,
     @SerializedName("query") val query: String? = null,
     @SerializedName("which") val which: String? = null,
+    @SerializedName("then") val then: ActionJson? = null,
+    @SerializedName("danger") val danger: Boolean? = null,
     @SerializedName("package") val pkg: String? = null,
 )
 
@@ -302,6 +327,7 @@ private data class BlockJson(
     @SerializedName("rows") val rows: List<List<String>>? = null,
     @SerializedName("ordered") val ordered: Boolean? = null,
     @SerializedName("current") val current: Int? = null,
+    @SerializedName("secret") val secret: Boolean? = null,
 )
 
 /**
@@ -504,6 +530,15 @@ private fun BlockJson.toBlock(): PclPluginBlock? = when (type?.trim()?.lowercase
     "checkbox", "check" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let {
         PclPluginBlock.Checkbox(it, checked == true, action?.toAction())
     }
+    "input", "textfield", "field_input" -> {
+        val k = key?.trim()?.takeIf { it.isNotEmpty() }
+        if (k == null) null else PclPluginBlock.Input(
+            key = k,
+            hint = text?.trim() ?: "",
+            value = value?.trim() ?: "",
+            secret = secret == true,
+        )
+    }
     "slider", "range" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let {
         val raw = value?.trim()?.toFloatOrNull() ?: 0f
         val v = if (raw > 1f) raw / 100f else raw
@@ -553,6 +588,16 @@ private fun ActionJson.toAction(): PclPluginAction? = when (type?.trim()?.lowerc
     "app", "launch_app" -> pkg?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.LaunchApp(it) }
     "app_info", "settings" -> pkg?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.AppInfo(it) }
     "back", "close" -> PclPluginAction.Back
+    "submit" -> method?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.Submit(it) }
+    "dialog", "confirm" -> {
+        val body = (text ?: title)?.trim()?.takeIf { it.isNotEmpty() }
+        if (body == null) null else PclPluginAction.Confirm(
+            title = title?.trim()?.takeIf { t -> t.isNotEmpty() } ?: "确认",
+            text = body,
+            danger = danger == true,
+            then = then?.toAction(),
+        )
+    }
     "share" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.Share(it) }
     "dial", "phone" -> number?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.Dial(it) }
     "mail", "email" -> to?.trim()?.takeIf { it.isNotEmpty() }?.let {

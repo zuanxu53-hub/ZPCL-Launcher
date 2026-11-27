@@ -50,6 +50,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import com.zalith.pcl.ui.pcl2.PclDialogHost
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.width
@@ -549,6 +553,24 @@ private fun PclPluginBlockView(
             }
         }
 
+        // 输入框的值放在全局暂存里，key 带插件 id，互不串味
+        is PclPluginBlock.Input -> {
+            val slot = "$pluginId/${block.key}"
+            val current = PclUiRuntime.pluginInputs[slot] ?: block.value
+            OutlinedTextField(
+                value = current,
+                onValueChange = { PclUiRuntime.pluginInputs[slot] = it },
+                label = { if (block.hint.isNotBlank()) Text(block.hint) else Unit },
+                singleLine = true,
+                visualTransformation = if (block.secret) {
+                    PasswordVisualTransformation()
+                } else {
+                    VisualTransformation.None
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
         is PclPluginBlock.Slider -> Column {
             Text(
                 text = "${block.text}：${(block.value * 100).toInt()} %",
@@ -973,6 +995,52 @@ private fun runPclPluginAction(
                     else -> PclHintHost.push("插件没有返回数据。", PclHintTheme.Red)
                 }
             }
+        }
+
+        // 把本页输入打包成 JSON 发给插件；插件回的 message 直接弹出来
+        is PclPluginAction.Submit -> {
+            val ctx = PclUiRuntime.appContext
+            val pkg = ctx?.let { c ->
+                runCatching { ZlPluginManager.list(c).firstOrNull { it.id == pluginId } }.getOrNull()
+            }?.let { it.pkg.ifBlank { it.id } }
+            if (ctx == null || pkg == null) {
+                PclHintHost.push("插件不可用。", PclHintTheme.Red)
+            } else {
+                val payload = org.json.JSONObject()
+                val prefix = "$pluginId/"
+                PclUiRuntime.pluginInputs.filterKeys { it.startsWith(prefix) }.forEach { (k, v) ->
+                    payload.put(k.removePrefix(prefix), v)
+                }
+                val result = runCatching {
+                    ctx.contentResolver.call(
+                        Uri.parse("content://$pkg.pclplugin"),
+                        action.method,
+                        payload.toString(),
+                        null,
+                    )
+                }.getOrNull()
+                val err = result?.getString("error")
+                val json = result?.getString("json")
+                when {
+                    err != null -> PclHintHost.push(err, PclHintTheme.Red)
+                    json != null -> {
+                        val msg = runCatching {
+                            org.json.JSONObject(json).optString("message").takeIf { it.isNotBlank() }
+                        }.getOrNull() ?: "已提交"
+                        PclHintHost.push(msg, PclHintTheme.Green)
+                    }
+                    else -> PclHintHost.push("插件没有返回数据。", PclHintTheme.Red)
+                }
+            }
+        }
+
+        // 二次确认：确认后再执行内层动作
+        is PclPluginAction.Confirm -> PclDialogHost.showConfirm(
+            title = action.title,
+            content = action.text,
+            danger = action.danger,
+        ) {
+            runPclPluginAction(action.then, all, pluginId, onInstall, onPush, onSection)
         }
 
         is PclPluginAction.Share -> {

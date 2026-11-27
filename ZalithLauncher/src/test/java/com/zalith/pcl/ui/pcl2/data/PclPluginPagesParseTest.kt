@@ -42,7 +42,7 @@ class PclPluginPagesParseTest {
 
         listOf(
             "Notice", "Subtitle", "Steps", "Quote", "BulletList", "LabelledDivider",
-            "KeyValue", "Badge", "Table", "Link", "Checkbox", "Status",
+            "KeyValue", "Badge", "Table", "Link", "Checkbox", "Status", "Input",
         ).forEach { name ->
             assertTrue("缺少积木 $name（实际：$kinds）", kinds.contains(name))
         }
@@ -74,7 +74,7 @@ class PclPluginPagesParseTest {
                 ?: (block as? PclPluginBlock.Checkbox)?.action
         }.map { it::class.simpleName }.toSet()
 
-        listOf("Call", "SystemSettings", "Share", "Search", "Mail").forEach { name ->
+        listOf("Call", "SystemSettings", "Share", "Search", "Mail", "Submit", "Confirm").forEach { name ->
             assertTrue("缺少 $name 动作（实际：$names）", names.contains(name))
         }
     }

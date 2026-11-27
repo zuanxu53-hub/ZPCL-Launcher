@@ -664,6 +664,14 @@ object PclUiRuntime {
         private set
 
     /**
+     * 插件页里 `input` 积木的值，key 是 `<插件 id>/<字段 key>`。
+     *
+     * 放全局是因为 `submit` 动作在普通函数里执行，拿不到页面组合的局部状态；
+     * 而输入本来就是「这一次停留期间」的东西，用完不清也无害。
+     */
+    val pluginInputs = androidx.compose.runtime.mutableStateMapOf<String, String>()
+
+    /**
      * 宿主当前的「返回上一页」。插件页的 `back` 动作调它 ——
      * 动作是在普通函数里执行的，拿不到 CompositionLocal，只能由宿主在组合期间登记。
      * null = 没有可返回的地方。

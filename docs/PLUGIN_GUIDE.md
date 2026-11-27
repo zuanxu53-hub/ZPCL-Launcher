@@ -210,6 +210,7 @@ assets/zplugin/
 | `slider`             | `text`、`value`、`action`            | 数值滑条，`value` 0–1（只显示，取值请用插件自己的界面）              |
 | `steps`              | `items`、`current`                  | 步骤条，`current` 之前的都高亮                           |
 | `labelled_divider`   | `text`                             | 中间带文字的分割线                                      |
+| `input`              | `key`、`text`、`value`、`secret`     | 文本输入；`secret: true` 按密码显示；值由 `submit` 动作取走      |
 
 ### 5.5 动作（action）
 
@@ -234,6 +235,8 @@ assets/zplugin/
 | `store`           | `package`      | 打开应用商店详情页                                              |
 | `uninstall`       | `package`      | 卸载应用（系统确认框）                                            |
 | `system_settings` | `which`        | 跳系统设置：`wifi`/`app`/`display`/`storage`/`battery`       |
+| `submit`   | `method`       | 把本页所有 `input` 的值打包成 JSON 调插件方法，返回 `message` 弹成提示 |
+| `dialog`   | `title`、`text`、`danger`、`then` | 先弹原生确认框，确认后才执行 `then`（可嵌套任意动作） |
 
 
 ## 六、数据通道（版本列表 / 网盘源）

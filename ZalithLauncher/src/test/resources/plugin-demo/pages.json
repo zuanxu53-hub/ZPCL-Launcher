@@ -74,6 +74,37 @@
           "text": "自检只读本机信息，不上传任何内容。"
         },
 
+        { "type": "labelled_divider", "text": "记一下你的服务器" },
+        {
+          "type": "text",
+          "muted": true,
+          "text": "填完点「保存」，值会发给插件自己；下次进来还在（插件存在自己目录里）。"
+        },
+        { "type": "input", "key": "server", "hint": "服务器地址，例如 mc.example.com:25565" },
+        { "type": "input", "key": "note", "hint": "备注（可选）" },
+        {
+          "type": "row",
+          "blocks": [
+            {
+              "type": "button",
+              "text": "保存",
+              "primary": true,
+              "action": { "type": "submit", "method": "save_server" }
+            },
+            {
+              "type": "button",
+              "text": "清空记录",
+              "action": {
+                "type": "dialog",
+                "title": "清空记录？",
+                "text": "会删掉插件保存的服务器地址与备注，不可恢复。",
+                "danger": true,
+                "then": { "type": "call", "method": "clear_server" }
+              }
+            }
+          ]
+        },
+
         { "type": "subtitle", "text": "症状对照" },
         {
           "type": "table",

@@ -793,6 +793,20 @@ private fun PclMainContent(
             )
         }
 
+        // 插件页 `dialog` 动作请求的二次确认
+        PclDialogHost.confirm?.let { confirm ->
+            com.zalith.pcl.ui.pcl2.components.PclConfirmDialog(
+                title = confirm.title,
+                content = confirm.content,
+                danger = confirm.danger,
+                onConfirm = {
+                    PclDialogHost.dismissConfirm()
+                    confirm.onConfirm()
+                },
+                onDismiss = { PclDialogHost.dismissConfirm() },
+            )
+        }
+
         // 后台任务主动推送的提示框（整合包安装结束后报告跳过的模组等）
         PclDialogHost.notice?.let { notice ->
             PclNoticeDialog(
@@ -1622,6 +1636,26 @@ object PclDialogHost {
 
     fun show(title: String, content: String) {
         current.value = Notice(title, content)
+    }
+
+    /** 二次确认请求：确认后才执行 `onConfirm`（插件页的 `dialog` 动作用）。 */
+    class Confirm(
+        val title: String,
+        val content: String,
+        val danger: Boolean,
+        val onConfirm: () -> Unit,
+    )
+
+    private val currentConfirm = mutableStateOf<Confirm?>(null)
+
+    val confirm: Confirm? get() = currentConfirm.value
+
+    fun showConfirm(title: String, content: String, danger: Boolean, onConfirm: () -> Unit) {
+        currentConfirm.value = Confirm(title, content, danger, onConfirm)
+    }
+
+    fun dismissConfirm() {
+        currentConfirm.value = null
     }
 
     fun dismiss() {
