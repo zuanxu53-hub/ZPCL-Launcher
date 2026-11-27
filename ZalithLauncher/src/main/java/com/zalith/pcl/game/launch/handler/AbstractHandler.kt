@@ -41,6 +41,7 @@ abstract class AbstractHandler(
     val launcher: Launcher,
     val onExit: (code: Int) -> Unit
 ) {
+    @Volatile
     var mIsSurfaceDestroyed: Boolean = false
     open val inputArea: StateFlow<IntRect?> = MutableStateFlow(null)
 

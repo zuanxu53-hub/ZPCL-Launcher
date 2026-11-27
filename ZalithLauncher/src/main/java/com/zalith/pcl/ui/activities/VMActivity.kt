@@ -51,6 +51,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.annotation.Keep
+import androidx.annotation.MainThread
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
@@ -673,26 +674,22 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         return vmViewModel.screenSize.takeIf { it.width > 0 && it.height > 0 } ?: fallback
     }
 
-    private var lastWindowSize: IntSize? = null
     private var refreshSizeJob: Job? = null
-    private var pendingRefreshSize: IntSize? = null
     /**
      * 事件驱动的窗口尺寸刷新入口
      */
     private fun requestRefreshWindowSize(screenSize: IntSize) {
         if (screenSize.width <= 0 || screenSize.height <= 0) return
-        pendingRefreshSize = screenSize
         refreshSizeJob?.cancel()
         refreshSizeJob = lifecycleScope.launch {
             delay(50L.milliseconds)
-            val size = pendingRefreshSize ?: return@launch
-            pendingRefreshSize = null
-            withContext(Dispatchers.Main) {
-                refreshWindowSize(screenSize = size)
+            if (!withHandler { mIsSurfaceDestroyed }) {
+                refreshWindowSize(screenSize = screenSize)
             }
         }
     }
 
+    @MainThread
     private fun refreshWindowSize(
         screenSize: IntSize
     ): IntSize {
@@ -705,8 +702,6 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                 )
             }
         }
-        lastWindowSize = newSize
-
         applySizeToSurface?.invoke(newSize.width, newSize.height)
         ZLBridgeStates.onWindowChange()
         CallbackBridge.sendUpdateWindowSize(newSize.width, newSize.height)
@@ -823,13 +818,13 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         CallbackBridge.setDirectGamepadEnableHandler {
             LoggerBridge.append("ZalithLauncher: Direct gamepad handler enabled")
         }
+        withHandler { mIsSurfaceDestroyed = false }
         if (vmViewModel.isRunning) {
             ZLBridge.setupBridgeWindow(nativeSurface)
+            requestRefreshWindowSize(screenSize = referenceScreenSize(fallback = IntSize(width, height)))
             return
         }
         vmViewModel.isRunning = true
-
-        withHandler { mIsSurfaceDestroyed = false }
 
         // 启动后校正一次窗口尺寸。
         //
@@ -851,7 +846,9 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
 
         lifecycleScope.launch(Dispatchers.Default) {
             val screenSize = vmViewModel.screenSizeBridge.awaitData()
-            val currentSize = refreshWindowSize(screenSize = screenSize)
+            val currentSize = withContext(Dispatchers.Main) {
+                refreshWindowSize(screenSize = referenceScreenSize(fallback = screenSize))
+            }
             withHandler {
                 execute(
                     surface = Surface(surface),
@@ -870,12 +867,13 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
     override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
         val nativeSurface = SDLSurface.getNativeSurface()
         if (SdlBridge.beginSurfaceDestroy(surface, nativeSurface)) {
+            withHandler { mIsSurfaceDestroyed = true }
+            refreshSizeJob?.cancel()
             if (SdlBridge.sdlEnabled) {
                 SDLActivity.getSDLSurface()?.surfaceDestroyed()
             }
             SdlBridge.unregisterSurface(nativeSurface)
         }
-        withHandler { mIsSurfaceDestroyed = true }
         return true
     }
 
@@ -894,16 +892,19 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         val surface = holder.surface
         voteMaxDisplayRefreshRate(surface)
         SdlBridge.prepareSurface(this, surface, gameSurfaceView?.parent as? ViewGroup, holder)
+        withHandler { mIsSurfaceDestroyed = false }
         if (vmViewModel.isRunning) {
             ZLBridge.setupBridgeWindow(surface)
+            val fallback = IntSize(gameSurfaceView?.width ?: 0, gameSurfaceView?.height ?: 0)
+            requestRefreshWindowSize(screenSize = referenceScreenSize(fallback))
             return
         }
         vmViewModel.isRunning = true
-
-        withHandler { mIsSurfaceDestroyed = false }
         lifecycleScope.launch(Dispatchers.Default) {
             val screenSize = vmViewModel.screenSizeBridge.awaitData()
-            val currentSize = refreshWindowSize(screenSize = screenSize)
+            val currentSize = withContext(Dispatchers.Main) {
+                refreshWindowSize(screenSize = referenceScreenSize(fallback = screenSize))
+            }
             withHandler {
                 execute(
                     surface = surface,
@@ -917,12 +918,13 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         val nativeSurface = holder.surface
         if (SdlBridge.beginSurfaceDestroy(holder, nativeSurface)) {
+            withHandler { mIsSurfaceDestroyed = true }
+            refreshSizeJob?.cancel()
             if (SdlBridge.sdlEnabled) {
                 SDLActivity.getSDLSurface()?.surfaceDestroyed(holder)
             }
             SdlBridge.unregisterSurface(nativeSurface)
         }
-        withHandler { mIsSurfaceDestroyed = true }
     }
 
     @Composable

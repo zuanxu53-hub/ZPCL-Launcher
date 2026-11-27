@@ -51,7 +51,6 @@ import com.zalith.pcl.setting.AllSettings
 import com.zalith.pcl.setting.enums.MouseControlMode
 import com.zalith.pcl.utils.device.PhysicalMouseChecker
 import com.zalith.pcl.utils.file.child
-import com.zalith.pcl.utils.file.ifExists
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -187,7 +186,7 @@ fun VirtualPointerLayout(
                 ),
                 cursorShape = cursorShape,
                 mouseSize = mouseSize,
-                mouseFile = getMouseFile(cursorShape).ifExists(),
+                mouseFile = getMouseFile(cursorShape),
             )
         }
 
@@ -323,9 +322,10 @@ fun MousePointer(
 ) {
     val context = LocalContext.current
 
-    val fileExists by produceState(initialValue = false, triggerRefresh, mouseFile) {
-        value = withContext(Dispatchers.IO) { mouseFile?.exists() == true }
+    val availableFile by produceState<File?>(null, triggerRefresh, mouseFile) {
+        value = withContext(Dispatchers.IO) { mouseFile?.takeIf { it.exists() } }
     }
+    val customFile = availableFile?.takeIf { it == mouseFile }
     val defaultRes = when (cursorShape) {
         CursorShape.Arrow -> R.drawable.img_mouse_pointer_arrow
         CursorShape.IBeam -> R.drawable.img_mouse_pointer_ibeam
@@ -337,9 +337,9 @@ fun MousePointer(
         CursorShape.NotAllowed -> R.drawable.img_mouse_pointer_not_allowed
     }
 
-    val model = remember(fileExists, triggerRefresh, cursorShape, crossfade) {
+    val model = remember(context, customFile, triggerRefresh, cursorShape, crossfade) {
         ImageRequest.Builder(context)
-            .data(if (fileExists && mouseFile != null) mouseFile else defaultRes)
+            .data(customFile ?: defaultRes)
             .crossfade(crossfade)
             .build()
     }

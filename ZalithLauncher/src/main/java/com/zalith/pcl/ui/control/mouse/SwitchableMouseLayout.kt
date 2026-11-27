@@ -41,7 +41,6 @@ import com.zalith.pcl.setting.enums.MouseControlMode
 import com.zalith.pcl.setting.enums.MouseTouchBlockMode
 import com.zalith.pcl.ui.control.gamepad.GamepadStickCameraListener
 import com.zalith.pcl.utils.device.PhysicalMouseChecker
-import com.zalith.pcl.utils.file.ifExists
 import com.zalith.pcl.viewmodel.GamepadViewModel
 
 /**
@@ -233,7 +232,7 @@ fun SwitchableMouseLayout(
                 ),
                 cursorShape = cursorShape,
                 mouseSize = mouseSize,
-                mouseFile = getMouseFile(cursorShape).ifExists(),
+                mouseFile = getMouseFile(cursorShape),
             )
         }
 
