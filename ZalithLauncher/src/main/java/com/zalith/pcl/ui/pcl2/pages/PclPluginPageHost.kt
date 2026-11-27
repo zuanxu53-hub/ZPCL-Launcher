@@ -50,6 +50,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -386,6 +394,211 @@ private fun PclPluginBlockView(
             }
         }
 
+        is PclPluginBlock.Subtitle -> Text(
+            text = block.text,
+            style = PclTextStyle.base(p).copy(color = p.gray2, fontWeight = FontWeight.SemiBold),
+        )
+
+        is PclPluginBlock.Quote -> Row(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height(IntrinsicSize.Min)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(p.color4),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = block.text,
+                style = PclTextStyle.base(p).copy(color = p.gray2),
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        is PclPluginBlock.Code -> Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .background(p.color8)
+                .padding(10.dp),
+        ) {
+            Text(
+                text = block.text,
+                style = PclTextStyle.base(p).copy(
+                    color = p.color1,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp,
+                ),
+            )
+        }
+
+        is PclPluginBlock.BulletList -> Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            block.items.forEachIndexed { index, item ->
+                Row {
+                    Text(
+                        text = if (block.ordered) "${index + 1}." else "·",
+                        style = PclTextStyle.base(p).copy(color = p.color3),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = item,
+                        style = PclTextStyle.base(p).copy(color = p.color1),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+
+        // 表格：表头灰底、行间 1px 分隔。列数按表头算，数据多的列被裁掉而不是串列。
+        is PclPluginBlock.Table -> {
+            val columns = maxOf(block.headers.size, block.rows.maxOfOrNull { it.size } ?: 0)
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (block.headers.isNotEmpty()) {
+                    Row(modifier = Modifier.fillMaxWidth().background(p.color7)) {
+                        block.headers.forEach { cell ->
+                            Text(
+                                text = cell,
+                                style = PclTextStyle.base(p).copy(
+                                    color = p.color2,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                modifier = Modifier.weight(1f).padding(8.dp),
+                            )
+                        }
+                        repeat(columns - block.headers.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+                block.rows.forEach { row ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        row.take(columns).forEach { cell ->
+                            Text(
+                                text = cell,
+                                style = PclTextStyle.base(p).copy(color = p.color1),
+                                modifier = Modifier.weight(1f).padding(8.dp),
+                            )
+                        }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(p.color6))
+                }
+            }
+        }
+
+        is PclPluginBlock.Stat -> Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Text(
+                text = block.value,
+                style = PclTextStyle.listTitle(p).copy(
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = p.color2,
+                ),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = block.label,
+                style = PclTextStyle.base(p).copy(color = p.gray2),
+                modifier = Modifier.padding(bottom = 3.dp),
+            )
+        }
+
+        // 图片只认内置资源名（插件把图打进自己的 APK 后由启动器映射），认不出就整块不画
+        is PclPluginBlock.Image -> genericPluginIconResource(block.resource)?.let { res ->
+            Image(
+                painter = painterResource(res),
+                contentDescription = null,
+                contentScale = ContentScale.FillWidth,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (block.height != null) Modifier.height(block.height!!.dp) else Modifier)
+                    .clip(RoundedCornerShape(8.dp)),
+            )
+        }
+
+        is PclPluginBlock.Link -> Text(
+            text = block.text,
+            style = PclTextStyle.base(p).copy(
+                color = p.color3,
+                textDecoration = TextDecoration.Underline,
+            ),
+            modifier = Modifier.clickable {
+                runPclPluginAction(block.action, all, pluginId, onInstall, onPush, onSection)
+            },
+        )
+
+        is PclPluginBlock.Checkbox -> {
+            var checked by remember(block.text) { mutableStateOf(block.checked) }
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable {
+                    checked = !checked
+                    runPclPluginAction(block.action, all, pluginId, onInstall, onPush, onSection)
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(
+                    checked = checked,
+                    onCheckedChange = null,
+                    colors = CheckboxDefaults.colors(checkedColor = p.color3),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(text = block.text, style = PclTextStyle.base(p).copy(color = p.color1))
+            }
+        }
+
+        is PclPluginBlock.Slider -> Column {
+            Text(
+                text = "${block.text}：${(block.value * 100).toInt()} %",
+                style = PclTextStyle.base(p).copy(color = p.color1),
+            )
+            Slider(
+                value = block.value,
+                onValueChange = { /* 只显示，真实取值交给插件自己的界面 */ },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        is PclPluginBlock.Steps -> Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            block.items.forEachIndexed { index, step ->
+                val active = index <= block.current
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (active) p.color3 else p.color6)
+                        .padding(vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = step,
+                        style = PclTextStyle.base(p).copy(
+                            color = if (active) p.white else p.gray2,
+                            fontSize = 11.sp,
+                        ),
+                    )
+                }
+            }
+        }
+
+        is PclPluginBlock.LabelledDivider -> Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f).height(1.dp).background(p.color6))
+            Text(
+                text = block.text,
+                style = PclTextStyle.base(p).copy(color = p.gray2, fontSize = 11.sp),
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+            Box(Modifier.weight(1f).height(1.dp).background(p.color6))
+        }
+
         is PclPluginBlock.VersionCollection -> PclPluginVersionCollection(
             block = block,
             pluginId = pluginId,
@@ -693,7 +906,14 @@ private fun runPclPluginAction(
 ) {
     when (action) {
         null -> Unit
-        is PclPluginAction.Hint -> PclHintHost.push(action.text, PclHintTheme.Blue)
+        is PclPluginAction.Hint -> PclHintHost.push(
+            action.text,
+            when (action.level) {
+                "green", "ok", "success" -> PclHintTheme.Green
+                "red", "error", "danger" -> PclHintTheme.Red
+                else -> PclHintTheme.Blue
+            },
+        )
         is PclPluginAction.Page -> all.firstOrNull { it.id == action.id }
             ?.let { onPush(pclPluginSubPage(it)) }
         is PclPluginAction.Section -> when (action.value.lowercase()) {
@@ -755,6 +975,79 @@ private fun runPclPluginAction(
             }
         }
 
+        is PclPluginAction.Share -> {
+            val ctx = PclUiRuntime.appContext
+            if (ctx != null) runCatching {
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, action.text)
+                }
+                ctx.startActivity(Intent.createChooser(intent, "分享").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+
+        is PclPluginAction.Dial -> systemIntent(
+            action.number.replace(" ", "").let { Uri.parse("tel:$it") },
+            Intent.ACTION_DIAL,
+        )
+
+        is PclPluginAction.Mail -> {
+            val uri = Uri.parse("mailto:${action.to}")
+            val intent = Intent(Intent.ACTION_SENDTO, uri)
+            action.subject?.let { intent.putExtra(Intent.EXTRA_SUBJECT, it) }
+            val ctx = PclUiRuntime.appContext
+            if (ctx != null) {
+                runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    .onFailure { PclHintHost.push("没有可用的邮件应用。", PclHintTheme.Red) }
+            }
+        }
+
+        is PclPluginAction.Search -> openUrl(
+            PclUiRuntime.appContext,
+            "https://www.bing.com/search?q=" + Uri.encode(action.query),
+        )
+
+        // 交给系统下载器，启动器不代下（插件自己的下载逻辑该写在插件里）
+        is PclPluginAction.Download -> {
+            val ctx = PclUiRuntime.appContext
+            if (ctx != null) runCatching {
+                val request = android.app.DownloadManager.Request(Uri.parse(action.url))
+                val dm = ctx.getSystemService(android.content.Context.DOWNLOAD_SERVICE)
+                        as android.app.DownloadManager
+                dm.enqueue(request)
+                PclHintHost.push("已交给系统下载器。", PclHintTheme.Green)
+            }.onFailure {
+                PclHintHost.push("下载失败：${it.message ?: "未知原因"}", PclHintTheme.Red)
+            }
+        }
+
+        is PclPluginAction.Store -> openUrl(
+            PclUiRuntime.appContext,
+            "market://details?id=${action.packageName}",
+        )
+
+        is PclPluginAction.Uninstall -> {
+            val ctx = PclUiRuntime.appContext
+            if (ctx != null) runCatching {
+                ctx.startActivity(
+                    Intent(Intent.ACTION_DELETE, Uri.parse("package:${action.packageName}"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+
+        is PclPluginAction.SystemSettings -> {
+            val action2 = when (action.which.lowercase()) {
+                "wifi" -> android.provider.Settings.ACTION_WIFI_SETTINGS
+                "app", "apps" -> android.provider.Settings.ACTION_APPLICATION_SETTINGS
+                "display" -> android.provider.Settings.ACTION_DISPLAY_SETTINGS
+                "storage" -> android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS
+                "battery" -> android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS
+                else -> android.provider.Settings.ACTION_SETTINGS
+            }
+            systemIntent(null, action2)
+        }
+
         is PclPluginAction.OpenUrl -> openUrl(PclUiRuntime.appContext, action.url)
         is PclPluginAction.Copy -> copyText(PclUiRuntime.appContext, action.text)
         is PclPluginAction.InstallApk -> onInstall()
@@ -770,6 +1063,14 @@ private fun packageStatus(context: Context, pkg: String): String = runCatching {
     val info = context.packageManager.getPackageInfo(pkg, 0)
     "已安装 v" + (info.versionName?.takeIf { it.isNotBlank() } ?: "未知版本")
 }.getOrDefault("未安装")
+
+/** 发一个系统 Intent；没有 handler 就提示，不让它静默失败 */
+private fun systemIntent(data: Uri?, action: String) {
+    val ctx = PclUiRuntime.appContext ?: return
+    val intent = if (data == null) Intent(action) else Intent(action, data)
+    runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        .onFailure { PclHintHost.push("这台设备没有对应的处理程序。", PclHintTheme.Red) }
+}
 
 private fun openUrl(context: Context?, url: String) {
     if (context == null) return

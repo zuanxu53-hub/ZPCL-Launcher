@@ -20,68 +20,68 @@
 
 ## 二、开放接口（对外契约）
 
-插件能依赖的只有下面这些。标 ✅ 的是稳定契约，改名会走大版本；🧪 能用但细节可能补；
+插件能依赖的只有下面这些。标 ✅ 的是稳定契约，改名会走大版本；🧪 能用但细节可能补；  
 启动器内部实现（`PclUiRuntime`、渲染器、皮肤字段、`plugins/<id>/` 目录布局）**不是接口**，别依赖。
 
 ### 2.1 插件 → 启动器：配置接口
 
-| 接口 | 位置 | 自 | 状态 |
-|---|---|---|---|
-| `plugin.json` 清单（`name`/`version`/`author`/`description`/`target`/`enabled`/`ui`/`entry`/`label`） | APK 资源 | 1.4.0 | ✅ |
-| `pages` 页面（`id`/`title`/`left`/`blocks`/`footer`/`layout`） | pages.json | 1.4.0 | ✅（`footer`、`layout` 🧪） |
-| `sections` 整块接管版块 | pages.json | 1.4.1 | ✅ |
-| `entries` 左栏追加条目（`position`） | pages.json | 1.4.1 | ✅ |
-| `entries[].display = content` 画在主栏 | pages.json | 1.4.3 | ✅ |
-| 积木 11 种 | pages.json | 1.4.0~1.4.2 | ✅（`icon`、`version_collection` 🧪） |
-| 动作 9 种 | pages.json | 1.4.0~1.4.1 | ✅ |
-| `button.primary` 主按钮 | pages.json | 1.4.1 | ✅ |
-| `status` 按包名显示安装状态 | pages.json | 1.4.1 | ✅ |
+| 接口                                                                                                | 位置         | 自           | 状态                                |
+| ------------------------------------------------------------------------------------------------- | ---------- | ----------- | --------------------------------- |
+| `plugin.json` 清单（`name`/`version`/`author`/`description`/`target`/`enabled`/`ui`/`entry`/`label`） | APK 资源     | 1.4.0       | ✅                                 |
+| `pages` 页面（`id`/`title`/`left`/`blocks`/`footer`/`layout`）                                        | pages.json | 1.4.0       | ✅（`footer`、`layout` 🧪）           |
+| `sections` 整块接管版块                                                                                 | pages.json | 1.4.1       | ✅                                 |
+| `entries` 左栏追加条目（`position`）                                                                      | pages.json | 1.4.1       | ✅                                 |
+| `entries[].display = content` 画在主栏                                                                | pages.json | 1.4.3       | ✅                                 |
+| 积木 11 种                                                                                           | pages.json | 1.4.0~1.4.2 | ✅（`icon`、`version_collection` 🧪） |
+| 动作 9 种                                                                                            | pages.json | 1.4.0~1.4.1 | ✅                                 |
+| `button.primary` 主按钮                                                                              | pages.json | 1.4.1       | ✅                                 |
+| `status` 按包名显示安装状态                                                                                | pages.json | 1.4.1       | ✅                                 |
 
 ### 2.2 插件 → 启动器：运行时数据
 
-| 接口 | 形式 | 自 | 状态 |
-|---|---|---|---|
-| 版本列表 `method` | `content://<包名>.pclplugin` 的 `call(method, "")` → `Bundle.json` | 1.4.2 | 🧪 |
-| 下载源 `detail_method` | `call(method, "<版本id>\n<option>")` → `Bundle.json` | 1.4.2 | 🧪 |
-| 错误返回 | Bundle 里放 `error`，启动器原样显示 | 1.4.2 | 🧪 |
+| 接口                  | 形式                                                              | 自     | 状态 |
+| ------------------- | --------------------------------------------------------------- | ----- | -- |
+| 版本列表 `method`       | `content://<包名>.pclplugin` 的 `call(method, "")` → `Bundle.json` | 1.4.2 | 🧪 |
+| 下载源 `detail_method` | `call(method, "<版本id>\n<option>")` → `Bundle.json`              | 1.4.2 | 🧪 |
+| 错误返回                | Bundle 里放 `error`，启动器原样显示                                       | 1.4.2 | 🧪 |
 
 ### 2.3 启动器 → 插件
 
-| 接口 | 形式 | 自 | 状态 |
-|---|---|---|---|
-| 打开插件界面 | `getLaunchIntentForPackage(包名)` | 1.4.0 | ✅ |
-| 启动任意应用 | 动作 `{"type":"app","package":"…"}` | 1.4.1 | ✅ |
-| 打开应用信息页 | 动作 `{"type":"app_info","package":"…"}` | 1.4.1 | ✅ |
+| 接口      | 形式                                     | 自     | 状态 |
+| ------- | -------------------------------------- | ----- | -- |
+| 打开插件界面  | `getLaunchIntentForPackage(包名)`        | 1.4.0 | ✅  |
+| 启动任意应用  | 动作 `{"type":"app","package":"…"}`      | 1.4.1 | ✅  |
+| 打开应用信息页 | 动作 `{"type":"app_info","package":"…"}` | 1.4.1 | ✅  |
 
 启动器**不会**加载插件 dex、不绑定 AIDL、不反向调用你 Activity 里的方法、不传任何内部对象。
 
 ### 2.4 行为契约
 
-| 行为 | 说明 | 自 |
-|---|---|---|
-| 插件识别 | APK 内有 `assets/zplugin/plugin.json` 即认定 | 1.4.0 |
-| 启用状态 | 停用不删文件，`pages.json` 不加载 | 1.4.0 |
-| 升级重解包 | 插件 APK 的 **versionCode 变了**才重新解包 | 1.4.6 |
-| 页面热加载 | 进首页重读 `pages.json`，无需重启 | 1.4.1 |
-| 动作白名单 | 只执行 2.1 列出的 9 种动作，其余忽略 | 1.4.0 |
+| 行为    | 说明                                      | 自     |
+| ----- | --------------------------------------- | ----- |
+| 插件识别  | APK 内有 `assets/zplugin/plugin.json` 即认定 | 1.4.0 |
+| 启用状态  | 停用不删文件，`pages.json` 不加载                 | 1.4.0 |
+| 升级重解包 | 插件 APK 的 **versionCode 变了**才重新解包        | 1.4.6 |
+| 页面热加载 | 进首页重读 `pages.json`，无需重启                 | 1.4.1 |
+| 动作白名单 | 只执行 2.1 列出的 9 种动作，其余忽略                  | 1.4.0 |
 
 ### 2.5 新增积木与动作（1.5.6+）
 
-`notice` / `kv` / `progress` / `badge` 四种积木，与 `back` / `call` 两个动作是 1.5.6 加进来的；
-老版本启动器会把不认识的积木**直接跳过**，所以新插件用了它们也不会在老启动器上崩，
+`notice` / `kv` / `progress` / `badge` 四种积木，与 `back` / `call` 两个动作是 1.5.6 加进来的；  
+老版本启动器会把不认识的积木**直接跳过**，所以新插件用了它们也不会在老启动器上崩，  
 只是那几块不显示。
 
 ### 2.5 版本矩阵
 
-| 启动器 | 新增的开放接口 |
-|---|---|
-| 1.4.0 | 清单、页面、基础积木与动作 |
+| 启动器   | 新增的开放接口                                                                                       |
+| ----- | --------------------------------------------------------------------------------------------- |
+| 1.4.0 | 清单、页面、基础积木与动作                                                                                 |
 | 1.4.1 | `launch`/`status`/`open`/`copy`/`install`/`app`/`app_info`、`sections`、`entries`、`primary`、热加载 |
-| 1.4.2 | `version_collection`、ContentProvider 数据通道 |
-| 1.4.3 | `entries[].display = content` |
-| 1.4.4 | 下载源原生选择（数据契约不变） |
-| 1.4.5 | `entries` 支持 `setup` 版块 |
-| 1.4.6 | 升级重解包（行为修复） |
+| 1.4.2 | `version_collection`、ContentProvider 数据通道                                                     |
+| 1.4.3 | `entries[].display = content`                                                                 |
+| 1.4.4 | 下载源原生选择（数据契约不变）                                                                               |
+| 1.4.5 | `entries` 支持 `setup` 版块                                                                       |
+| 1.4.6 | 升级重解包（行为修复）                                                                                   |
 
 ## 三、目录结构
 
@@ -112,18 +112,16 @@ assets/zplugin/
 }
 ```
 
-| 字段                       | 类型                           | 说明                                     |
-| ------------------------ | ---------------------------- | -------------------------------------- |
-| `name`                   | string                       | 插件名，列表与提示里用                            |
-| `version`                | string                       | 展示用版本号；**升级判定不看它，看 APK 的 versionCode** |
-| `author` / `description` | string                       | 展示                                     |
-| `target`                 | `"minecraft"` | `"launcher"` | 装给谁                                    |
-| `enabled`                | bool                         | 安装后是否立即启用，默认 `true`                    |
-| `ui`                     | string                       | 皮肤标识；给了就按皮肤插件处理                        |
-| `entry`                  | bool                         | 自带界面，允许没有 `files/`                     |
-| `label`                  | string                       | 入口显示名（首页胶囊、插件列表「打开」）                   |
-
-
+| 字段                       | 类型            | 说明                                     |     |
+| ------------------------ | ------------- | -------------------------------------- | --- |
+| `name`                   | string        | 插件名，列表与提示里用                            |     |
+| `version`                | string        | 展示用版本号；**升级判定不看它，看 APK 的 versionCode** |     |
+| `author` / `description` | string        | 展示                                     |     |
+| `target`                 | `"minecraft"` | `"launcher"`                           | 装给谁 |
+| `enabled`                | bool          | 安装后是否立即启用，默认 `true`                    |     |
+| `ui`                     | string        | 皮肤标识；给了就按皮肤插件处理                        |     |
+| `entry`                  | bool          | 自带界面，允许没有 `files/`                     |     |
+| `label`                  | string        | 入口显示名（首页胶囊、插件列表「打开」）                   |     |
 
 > `entry: true` 时，启动器调用 `getLaunchIntentForPackage` 打开你的 app，不读你的代码。
 
@@ -175,7 +173,7 @@ assets/zplugin/
 | ---------- | -------------------------------------------- |
 | `section`  | 加到哪个版块的左栏                                    |
 | `label`    | 条目文字                                         |
-| `page`     | 点开显示哪一页                                      |
+| `page`     | 点开显示哪一页q                                     |
 | `position` | `top` = 紧跟第一个系统条目（与原版游戏并列）；`end` = 追加到末尾（默认） |
 | `display`  | `content` = 画在右侧主栏；`page` = push 二级页（默认）     |
 
@@ -183,39 +181,60 @@ assets/zplugin/
 
 ### 5.4 积木（blocks）
 
-| `type`               | 关键字段                               | 说明                                         |
-| -------------------- | ---------------------------------- | ------------------------------------------ |
-| `title`              | `text`                             | 段落标题，加粗大一号                                 |
-| `text`               | `text`、`muted`                     | 正文；`muted: true` 灰一点                       |
-| `card`               | `title`、`blocks`                   | 卡片容器，可嵌套                                   |
-| `row`                | `blocks`                           | 横排，子元素等宽                                   |
-| `button`             | `text`、`action`、`primary`、`height` | 按钮；`primary: true` 为主按钮（高亮）                |
-| `switch`             | `text`、`checked`、`action`          | 开关；状态只在本次停留期间有效                            |
-| `divider`            | —                                  | 分割线                                        |
-| `space`              | `height`                           | 竖向留白，单位 dp（0–200）                          |
-| `status`             | `package`、`text`                   | 显示某应用的安装状态：`已安装 v1.21.90` / `未安装`；回到前台自动刷新 |
-| `icon`               | `resource`、`size`                  | 引用 `assets/zplugin/res/` 里的图片              |
-| `version_collection` | 见第六节                               | 插件供数据的版本列表，启动器用原生样式渲染                      |
-| `notice`             | `text`、`level`                      | 提示条；`level` 取 `info` / `warn` / `error`（后两者红底）  |
-| `kv`                 | `key`、`value`                       | 键值行：左灰标签、右正文，两端对齐                            |
-| `progress`           | `value`、`text`                      | 进度条；`value` 可传 0–1 或 0–100，`text` 为空时显示百分比        |
-| `badge`              | `text`                             | 小标签，适合「已启用 3 项」这类短状态                          |
+| `type`               | 关键字段                               | 说明                                             |
+| -------------------- | ---------------------------------- | ---------------------------------------------- |
+| `title`              | `text`                             | 段落标题，加粗大一号                                     |
+| `text`               | `text`、`muted`                     | 正文；`muted: true` 灰一点                           |
+| `card`               | `title`、`blocks`                   | 卡片容器，可嵌套                                       |
+| `row`                | `blocks`                           | 横排，子元素等宽                                       |
+| `button`             | `text`、`action`、`primary`、`height` | 按钮；`primary: true` 为主按钮（高亮）                    |
+| `switch`             | `text`、`checked`、`action`          | 开关；状态只在本次停留期间有效                                |
+| `divider`            | —                                  | 分割线                                            |
+| `space`              | `height`                           | 竖向留白，单位 dp（0–200）                              |
+| `status`             | `package`、`text`                   | 显示某应用的安装状态：`已安装 v1.21.90` / `未安装`；回到前台自动刷新     |
+| `icon`               | `resource`、`size`                  | 引用 `assets/zplugin/res/` 里的图片                  |
+| `version_collection` | 见第六节                               | 插件供数据的版本列表，启动器用原生样式渲染                          |
+| `notice`             | `text`、`level`                     | 提示条；`level` 取 `info` / `warn` / `error`（后两者红底） |
+| `kv`                 | `key`、`value`                      | 键值行：左灰标签、右正文，两端对齐                              |
+| `progress`           | `value`、`text`                     | 进度条；`value` 可传 0–1 或 0–100，`text` 为空时显示百分比     |
+| `badge`              | `text`                             | 小标签，适合「已启用 3 项」这类短状态                           |
+| `subtitle`           | `text`                             | 次级标题，灰一点、比 `title` 小                           |
+| `quote`              | `text`                             | 引用块：左侧竖线 + 灰字                                  |
+| `code`               | `text`                             | 等宽代码块（支持换行）                                    |
+| `list`               | `items`、`ordered`                  | 列表；`ordered: true` 显示 1./2./3.                 |
+| `table`              | `headers`、`rows`                   | 表格，`rows` 是二维字符串数组                             |
+| `stat`               | `value`、`text`                     | 大数字 + 说明（如 `12` + `个实例`）                       |
+| `image`              | `resource`、`height`                | 全宽图片，沿用 `icon` 的资源名规则                          |
+| `link`               | `text`、`action`                    | 文字链接，样式是下划线蓝字                                  |
+| `checkbox`           | `text`、`checked`、`action`          | 勾选项；状态只在本次停留期间有效                               |
+| `slider`             | `text`、`value`、`action`            | 数值滑条，`value` 0–1（只显示，取值请用插件自己的界面）              |
+| `steps`              | `items`、`current`                  | 步骤条，`current` 之前的都高亮                           |
+| `labelled_divider`   | `text`                             | 中间带文字的分割线                                      |
 
 ### 5.5 动作（action）
 
-| `type`     | 字段        | 行为                                              |
-| ---------- | --------- | ----------------------------------------------- |
-| `hint`     | `text`    | 底部弹一条提示（3 秒消失）                                  |
-| `page`     | `id`      | 打开同一次 `pages.json` 里的另一页                        |
-| `section`  | `value`   | 切到内置版块：`home`/`download`/`link`/`setup`/`other` |
-| `launch`   | —         | 打开**本插件**的界面（拉起它自己的 Activity）                   |
-| `open`     | `url`     | 用系统浏览器/商店打开链接                                   |
-| `copy`     | `text`    | 复制到剪贴板并提示                                       |
-| `install`  | —         | 让用户选一个本地 APK，交给系统安装器（不需要存储权限）                   |
-| `app`      | `package` | 启动另一个已安装的应用                                     |
-| `app_info` | `package` | 打开系统的「应用信息」页                                    |
-| `back`     | —         | 返回上一页（插件页自己造了层级时用）                              |
-| `call`     | `method`、`arg` | 调插件 ContentProvider 的某个方法，把返回 `json` 里的 `message` 弹成提示 |
+| `type`            | 字段             | 行为                                                     |
+| ----------------- | -------------- | ------------------------------------------------------ |
+| `hint`            | `text`、`level` | 底部弹一条提示（3 秒消失）；`level` 取 `blue`/`green`/`red`          |
+| `page`            | `id`           | 打开同一次 `pages.json` 里的另一页                               |
+| `section`         | `value`        | 切到内置版块：`home`/`download`/`link`/`setup`/`other`        |
+| `launch`          | —              | 打开**本插件**的界面（拉起它自己的 Activity）                          |
+| `open`            | `url`          | 用系统浏览器/商店打开链接                                          |
+| `copy`            | `text`         | 复制到剪贴板并提示                                              |
+| `install`         | —              | 让用户选一个本地 APK，交给系统安装器（不需要存储权限）                          |
+| `app`             | `package`      | 启动另一个已安装的应用                                            |
+| `app_info`        | `package`      | 打开系统的「应用信息」页                                           |
+| `back`            | —              | 返回上一页（插件页自己造了层级时用）                                     |
+| `call`            | `method`、`arg` | 调插件 ContentProvider 的某个方法，把返回 `json` 里的 `message` 弹成提示 |
+| `share`           | `text`         | 系统分享面板                                                 |
+| `dial`            | `number`       | 打开拨号盘（不直接拨出）                                           |
+| `mail`            | `to`、`subject` | 写邮件                                                    |
+| `search`          | `query`        | 用浏览器搜索（必应）                                             |
+| `download`        | `url`          | 交给系统下载器下载（启动器不代下）                                      |
+| `store`           | `package`      | 打开应用商店详情页                                              |
+| `uninstall`       | `package`      | 卸载应用（系统确认框）                                            |
+| `system_settings` | `which`        | 跳系统设置：`wifi`/`app`/`display`/`storage`/`battery`       |
+
 
 ## 六、数据通道（版本列表 / 网盘源）
 

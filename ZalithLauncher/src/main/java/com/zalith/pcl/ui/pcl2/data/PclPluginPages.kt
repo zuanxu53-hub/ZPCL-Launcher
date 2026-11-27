@@ -130,6 +130,44 @@ sealed interface PclPluginBlock {
     /** 进度条。[value] 取 0..1，超出会被夹到边界；[text] 为空时显示百分比。 */
     data class Progress(val value: Float, val text: String? = null) : PclPluginBlock
 
+    /** 次级标题：比 `title` 小一号、灰色，用来分组而不再抢戏。 */
+    data class Subtitle(val text: String) : PclPluginBlock
+
+    /** 引用块：左侧竖线 + 灰字。 */
+    data class Quote(val text: String) : PclPluginBlock
+
+    /** 等宽代码块。 */
+    data class Code(val text: String) : PclPluginBlock
+
+    /** 列表。[ordered] = 有序（1. 2. 3.），否则圆点。 */
+    data class BulletList(val items: List<String>, val ordered: Boolean = false) : PclPluginBlock
+
+    /** 简易表格：第一行是表头。 */
+    data class Table(val headers: List<String>, val rows: List<List<String>>) : PclPluginBlock
+
+    /** 大数字 + 说明，用来突出「3 个实例」「已用 1.2 GB」这类指标。 */
+    data class Stat(val value: String, val label: String) : PclPluginBlock
+
+    /** 全宽图片（`assets/zplugin/res/` 里的资源），[height] 为空时按 16:9 预留。 */
+    data class Image(val resource: String, val height: Int? = null) : PclPluginBlock
+
+    /** 文字链接：看起来像超链接，点了执行 [action]。 */
+    data class Link(val text: String, val action: PclPluginAction?) : PclPluginBlock
+
+    /** 勾选项。状态和 `switch` 一样只在本次停留期间有效。 */
+    data class Checkbox(val text: String, val checked: Boolean, val action: PclPluginAction?) :
+        PclPluginBlock
+
+    /** 数值滑条。[value] 0..1。 */
+    data class Slider(val text: String, val value: Float, val action: PclPluginAction?) :
+        PclPluginBlock
+
+    /** 步骤条：横向序号 + 当前步高亮。 */
+    data class Steps(val items: List<String>, val current: Int) : PclPluginBlock
+
+    /** 带文字的分割线。 */
+    data class LabelledDivider(val text: String) : PclPluginBlock
+
     /** 小标签。[text] 里可以带数字，例如 `已启用 3 项`。 */
     data class Badge(val text: String) : PclPluginBlock
 
@@ -146,8 +184,32 @@ sealed interface PclPluginBlock {
 
 /** 积木能触发的动作。 */
 sealed interface PclPluginAction {
-    /** 弹一条底部提示。 */
-    data class Hint(val text: String) : PclPluginAction
+    /** 弹一条底部提示。[level] 取 `blue`（默认）/ `green` / `red`。 */
+    data class Hint(val text: String, val level: String = "blue") : PclPluginAction
+
+    /** 系统分享。 */
+    data class Share(val text: String) : PclPluginAction
+
+    /** 拨号盘（只填号，不直接拨出）。 */
+    data class Dial(val number: String) : PclPluginAction
+
+    /** 写邮件。 */
+    data class Mail(val to: String, val subject: String? = null) : PclPluginAction
+
+    /** 用浏览器搜索。 */
+    data class Search(val query: String) : PclPluginAction
+
+    /** 交给系统下载器下载链接。 */
+    data class Download(val url: String) : PclPluginAction
+
+    /** 打开应用商店详情页。 */
+    data class Store(val packageName: String) : PclPluginAction
+
+    /** 卸载应用（走系统确认框）。 */
+    data class Uninstall(val packageName: String) : PclPluginAction
+
+    /** 跳系统设置页：[which] 取 `wifi` / `app` / `display` / `storage` / `battery`。 */
+    data class SystemSettings(val which: String) : PclPluginAction
 
     /** 返回上一页（插件页里自己造了层级时用）。 */
     data object Back : PclPluginAction
@@ -198,6 +260,12 @@ private data class ActionJson(
     @SerializedName("url") val url: String? = null,
     @SerializedName("method") val method: String? = null,
     @SerializedName("arg") val arg: String? = null,
+    @SerializedName("level") val level: String? = null,
+    @SerializedName("number") val number: String? = null,
+    @SerializedName("to") val to: String? = null,
+    @SerializedName("subject") val subject: String? = null,
+    @SerializedName("query") val query: String? = null,
+    @SerializedName("which") val which: String? = null,
     @SerializedName("package") val pkg: String? = null,
 )
 
@@ -229,6 +297,11 @@ private data class BlockJson(
     @SerializedName("key") val key: String? = null,
     @SerializedName("value") val value: String? = null,
     @SerializedName("level") val level: String? = null,
+    @SerializedName("items") val items: List<String>? = null,
+    @SerializedName("headers") val headers: List<String>? = null,
+    @SerializedName("rows") val rows: List<List<String>>? = null,
+    @SerializedName("ordered") val ordered: Boolean? = null,
+    @SerializedName("current") val current: Int? = null,
 )
 
 /**
@@ -404,6 +477,44 @@ private fun BlockJson.toBlock(): PclPluginBlock? = when (type?.trim()?.lowercase
         )
     }
     "badge", "chip", "tag" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginBlock.Badge(it) }
+    "subtitle", "subheading" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        PclPluginBlock.Subtitle(it)
+    }
+    "quote", "blockquote" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginBlock.Quote(it) }
+    "code", "mono" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginBlock.Code(it) }
+    "list", "bullet_list" -> items.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }
+        .takeIf { it.isNotEmpty() }
+        ?.let { PclPluginBlock.BulletList(it, ordered = ordered == true) }
+    "table", "grid_table" -> {
+        val head = headers.orEmpty().map { it.trim() }
+        val body = rows.orEmpty().map { row -> row.map { it.trim() } }.filter { it.isNotEmpty() }
+        if (head.isEmpty() && body.isEmpty()) null else PclPluginBlock.Table(head, body)
+    }
+    "stat", "metric" -> {
+        val v = value?.trim()?.takeIf { it.isNotEmpty() }
+        val label = text?.trim()?.takeIf { it.isNotEmpty() }
+        if (v == null || label == null) null else PclPluginBlock.Stat(v, label)
+    }
+    "image", "img" -> resource?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        PclPluginBlock.Image(it, height?.coerceIn(24, 480))
+    }
+    "link", "anchor" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        PclPluginBlock.Link(it, action?.toAction())
+    }
+    "checkbox", "check" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        PclPluginBlock.Checkbox(it, checked == true, action?.toAction())
+    }
+    "slider", "range" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        val raw = value?.trim()?.toFloatOrNull() ?: 0f
+        val v = if (raw > 1f) raw / 100f else raw
+        PclPluginBlock.Slider(it, v.coerceIn(0f, 1f), action?.toAction())
+    }
+    "steps", "progress_steps" -> items.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }
+        .takeIf { it.isNotEmpty() }
+        ?.let { PclPluginBlock.Steps(it, (current ?: 0).coerceIn(0, it.lastIndex)) }
+    "labelled_divider", "divider_text" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        PclPluginBlock.LabelledDivider(it)
+    }
     "version_collection" -> {
         val method = method?.trim()?.takeIf { it.isNotEmpty() }
         val detail = detailMethod?.trim()?.takeIf { it.isNotEmpty() }
@@ -428,7 +539,9 @@ private fun BlockJson.toBlock(): PclPluginBlock? = when (type?.trim()?.lowercase
 }
 
 private fun ActionJson.toAction(): PclPluginAction? = when (type?.trim()?.lowercase()) {
-    "hint", "toast" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.Hint(it) }
+    "hint", "toast" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        PclPluginAction.Hint(it, level?.trim()?.lowercase() ?: "blue")
+    }
     "page" -> id?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.Page(it) }
     "section" -> value?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.Section(it) }
     "launch" -> PclPluginAction.Launch
@@ -440,6 +553,20 @@ private fun ActionJson.toAction(): PclPluginAction? = when (type?.trim()?.lowerc
     "app", "launch_app" -> pkg?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.LaunchApp(it) }
     "app_info", "settings" -> pkg?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.AppInfo(it) }
     "back", "close" -> PclPluginAction.Back
+    "share" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.Share(it) }
+    "dial", "phone" -> number?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.Dial(it) }
+    "mail", "email" -> to?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        PclPluginAction.Mail(it, subject?.trim()?.takeIf { s2 -> s2.isNotEmpty() })
+    }
+    "search" -> (query ?: text)?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        PclPluginAction.Search(it)
+    }
+    "download" -> url?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.Download(it) }
+    "store", "market" -> pkg?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.Store(it) }
+    "uninstall" -> pkg?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.Uninstall(it) }
+    "system_settings", "sys_settings" -> (which ?: value)?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        PclPluginAction.SystemSettings(it)
+    }
     "call", "invoke" -> method?.trim()?.takeIf { it.isNotEmpty() }?.let {
         PclPluginAction.Call(it, arg?.trim()?.takeIf { a -> a.isNotEmpty() })
     }
