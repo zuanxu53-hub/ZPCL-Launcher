@@ -182,70 +182,6 @@ sealed interface PclPluginBlock {
     /** 小标签。[text] 里可以带数字，例如 `已启用 3 项`。 */
     data class Badge(val text: String) : PclPluginBlock
 
-
-    /** 头像行：[resource] 是内置图标，[text] 主标题，[hint] 副标题。 */
-    data class Avatar(val resource: String, val text: String, val hint: String? = null) :
-        PclPluginBlock
-
-    /** 横幅：图片 + 标题 + 说明，用来放头图。 */
-    data class Banner(val resource: String, val text: String, val hint: String? = null) :
-        PclPluginBlock
-
-    /** 一组标签，横向自动换行。 */
-    data class Chips(val items: List<String>) : PclPluginBlock
-
-    /** 纵向时间线：[current] 及之前的节点高亮。 */
-    data class Timeline(val items: List<String>, val current: Int = 0) : PclPluginBlock
-
-    /** 可折叠面板，默认收起。 */
-    data class Accordion(val title: String, val blocks: List<PclPluginBlock>) : PclPluginBlock
-
-    /** 加载态：灰字 + 转圈。 */
-    data class Spinner(val text: String? = null) : PclPluginBlock
-
-    /** 星级。[value] 0..[max]，只读展示。 */
-    data class Rating(val value: Int, val max: Int = 5) : PclPluginBlock
-
-    /** 按键样式，键盘快捷键这类内容用。 */
-    data class Keycap(val text: String) : PclPluginBlock
-
-    /** 高亮文本块（主色浅底）。 */
-    data class Highlight(val text: String) : PclPluginBlock
-
-    /** 设置项样式：左标题右值，整行可点执行 [action]。 */
-    data class FieldRow(val text: String, val value: String, val action: PclPluginAction?) :
-        PclPluginBlock
-
-    /** 段落头：左边标题，右边一枚徽标。 */
-    data class SectionHeader(val text: String, val badge: String? = null) : PclPluginBlock
-
-    /** 横向多图。 */
-    data class ImageGallery(val resources: List<String>) : PclPluginBlock
-
-    /** 两列键值：[items] 每项写 `键=值`。 */
-    data class KeyValueGrid(val items: List<String>) : PclPluginBlock
-
-    /** 多条提示，每条一行。 */
-    data class NoticeList(val items: List<String>, val level: String = "info") : PclPluginBlock
-
-    /** 一行徽标。 */
-    data class BadgeRow(val items: List<String>) : PclPluginBlock
-
-    /** 页脚小字，居中。 */
-    data class Footer(val text: String) : PclPluginBlock
-
-    /** 勾选清单：[items] 每项写 `文本|1` 表示已完成。 */
-    data class Checklist(val items: List<String>) : PclPluginBlock
-
-    /** 分栏：[blocks] 等分横排（比 row 更适合放两块长文本）。 */
-    data class Columns(val blocks: List<PclPluginBlock>) : PclPluginBlock
-
-    /** 一组指标横排：[items] 每项写 `值|说明`。 */
-    data class StatRow(val items: List<String>) : PclPluginBlock
-
-    /** 卡片列表：[items] 每项写 `标题|说明`，整张卡可点执行 [action]。 */
-    data class CardList(val items: List<String>, val action: PclPluginAction?) : PclPluginBlock
-
     /** A plugin-backed version collection rendered with native launcher controls. */
     data class VersionCollection(
         val title: String,
@@ -334,36 +270,6 @@ sealed interface PclPluginAction {
 
     /** 打开系统的「应用信息」页（版本、权限、卸载都在那儿）。 */
     data class AppInfo(val packageName: String) : PclPluginAction
-
-    /** 打开短信编写界面（不直接发出）。 */
-    data class Sms(val number: String, val text: String? = null) : PclPluginAction
-
-    /** 短震动反馈。 */
-    data class Vibrate(val duration: Long = 150L) : PclPluginAction
-
-    /** 用系统 TTS 朗读一段文字。 */
-    data class Tts(val text: String) : PclPluginAction
-
-    /** 清空本页所有 `input` 的值。 */
-    data object ClearInputs : PclPluginAction
-
-    /** 给某个 `input` 设默认值。 */
-    data class SetInput(val key: String, val value: String) : PclPluginAction
-
-    /** 跳应用的权限页；[packageName] 为空时指当前插件。 */
-    data class Permission(val packageName: String? = null) : PclPluginAction
-
-    /** 跳电池优化白名单页。 */
-    data object BatteryOptimization : PclPluginAction
-
-    /** 跳「安装未知应用」授权页；[packageName] 为空时指启动器自己。 */
-    data class InstallUnknown(val packageName: String? = null) : PclPluginAction
-
-    /** 重新读一遍插件页面数据（插件改了 pages.json 之后用）。 */
-    data object Refresh : PclPluginAction
-
-    /** 用系统应用打开一个本地文件。 */
-    data class OpenFile(val path: String) : PclPluginAction
 }
 
 /* ---------------------------------------------------------------- 解析 */
@@ -386,9 +292,6 @@ private data class ActionJson(
     @SerializedName("then") val then: ActionJson? = null,
     @SerializedName("danger") val danger: Boolean? = null,
     @SerializedName("package") val pkg: String? = null,
-    @SerializedName("key") val key: String? = null,
-    @SerializedName("path") val path: String? = null,
-    @SerializedName("duration") val duration: Int? = null,
 )
 
 private data class OptionJson(
@@ -399,7 +302,6 @@ private data class OptionJson(
 private data class BlockJson(
     @SerializedName("type") val type: String? = null,
     @SerializedName("text") val text: String? = null,
-    @SerializedName("hint") val hint: String? = null,
     @SerializedName("title") val title: String? = null,
     @SerializedName("muted") val muted: Boolean? = null,
     @SerializedName("checked") val checked: Boolean? = null,
@@ -426,9 +328,6 @@ private data class BlockJson(
     @SerializedName("ordered") val ordered: Boolean? = null,
     @SerializedName("current") val current: Int? = null,
     @SerializedName("secret") val secret: Boolean? = null,
-    @SerializedName("resources") val resources: List<String>? = null,
-    @SerializedName("max") val max: Int? = null,
-    @SerializedName("badge") val badge: String? = null,
 )
 
 /**
@@ -651,61 +550,6 @@ private fun BlockJson.toBlock(): PclPluginBlock? = when (type?.trim()?.lowercase
     "labelled_divider", "divider_text" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let {
         PclPluginBlock.LabelledDivider(it)
     }
-    "avatar" -> {
-        val r = resource?.trim()?.takeIf { it.isNotEmpty() }
-        val t = text?.trim()?.takeIf { it.isNotEmpty() }
-        if (r == null || t == null) null else PclPluginBlock.Avatar(
-            r, t, hint?.trim()?.takeIf { it.isNotEmpty() }
-        )
-    }
-    "banner" -> {
-        val r = resource?.trim()?.takeIf { it.isNotEmpty() }
-        val t = text?.trim()?.takeIf { it.isNotEmpty() }
-        if (r == null || t == null) null else PclPluginBlock.Banner(
-            r, t, hint?.trim()?.takeIf { it.isNotEmpty() }
-        )
-    }
-    "chips" -> items.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }
-        .takeIf { it.isNotEmpty() }?.let { PclPluginBlock.Chips(it) }
-    "timeline" -> items.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }
-        .takeIf { it.isNotEmpty() }
-        ?.let { PclPluginBlock.Timeline(it, (current ?: 0).coerceIn(0, it.lastIndex)) }
-    "accordion" -> title?.trim()?.takeIf { it.isNotEmpty() }?.let {
-        PclPluginBlock.Accordion(it, blocks.orEmpty().mapNotNull { b -> b.toBlock() })
-    }
-    "spinner", "loading" -> PclPluginBlock.Spinner(text?.trim()?.takeIf { it.isNotEmpty() })
-    "rating", "stars" -> PclPluginBlock.Rating(
-        (value?.trim()?.toIntOrNull() ?: 0).coerceAtLeast(0),
-        (max ?: 5).coerceIn(1, 20),
-    )
-    "keycap", "kbd" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginBlock.Keycap(it) }
-    "highlight" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginBlock.Highlight(it) }
-    "field_row" -> {
-        val t = text?.trim()?.takeIf { it.isNotEmpty() }
-        val v = value?.trim()?.takeIf { it.isNotEmpty() } ?: ""
-        if (t == null) null else PclPluginBlock.FieldRow(t, v, action?.toAction())
-    }
-    "section_header" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let {
-        PclPluginBlock.SectionHeader(it, badge?.trim()?.takeIf { b -> b.isNotEmpty() })
-    }
-    "image_gallery", "gallery" -> resources.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }
-        .takeIf { it.isNotEmpty() }?.let { PclPluginBlock.ImageGallery(it) }
-    "kv_grid", "key_value_grid" -> items.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }
-        .takeIf { it.isNotEmpty() }?.let { PclPluginBlock.KeyValueGrid(it) }
-    "notice_list" -> items.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }
-        .takeIf { it.isNotEmpty() }
-        ?.let { PclPluginBlock.NoticeList(it, level?.trim()?.lowercase() ?: "info") }
-    "badge_row" -> items.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }
-        .takeIf { it.isNotEmpty() }?.let { PclPluginBlock.BadgeRow(it) }
-    "footer" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginBlock.Footer(it) }
-    "checklist" -> items.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }
-        .takeIf { it.isNotEmpty() }?.let { PclPluginBlock.Checklist(it) }
-    "columns" -> blocks.orEmpty().mapNotNull { it.toBlock() }
-        .takeIf { it.isNotEmpty() }?.let { PclPluginBlock.Columns(it) }
-    "stat_row" -> items.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }
-        .takeIf { it.isNotEmpty() }?.let { PclPluginBlock.StatRow(it) }
-    "card_list" -> items.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }
-        .takeIf { it.isNotEmpty() }?.let { PclPluginBlock.CardList(it, action?.toAction()) }
     "version_collection" -> {
         val method = method?.trim()?.takeIf { it.isNotEmpty() }
         val detail = detailMethod?.trim()?.takeIf { it.isNotEmpty() }
@@ -768,26 +612,6 @@ private fun ActionJson.toAction(): PclPluginAction? = when (type?.trim()?.lowerc
     "system_settings", "sys_settings" -> (which ?: value)?.trim()?.takeIf { it.isNotEmpty() }?.let {
         PclPluginAction.SystemSettings(it)
     }
-    "sms" -> number?.trim()?.takeIf { it.isNotEmpty() }?.let {
-        PclPluginAction.Sms(it, text?.trim()?.takeIf { t -> t.isNotEmpty() })
-    }
-    "vibrate", "haptic" -> PclPluginAction.Vibrate((duration ?: 150).coerceIn(50, 1000).toLong())
-    "tts", "speak" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.Tts(it) }
-    "clear_inputs" -> PclPluginAction.ClearInputs
-    "set_input" -> {
-        val k = key?.trim()?.takeIf { it.isNotEmpty() }
-        if (k == null) null else PclPluginAction.SetInput(k, value?.trim() ?: "")
-    }
-    "permission", "app_permission" -> PclPluginAction.Permission(
-        pkg?.trim()?.takeIf { it.isNotEmpty() }
-    )
-    "battery_optimization", "battery_whitelist" -> PclPluginAction.BatteryOptimization
-    "install_unknown", "unknown_sources" -> PclPluginAction.InstallUnknown(
-        pkg?.trim()?.takeIf { it.isNotEmpty() }
-    )
-    "refresh", "reload" -> PclPluginAction.Refresh
-    "open_file", "view_file" -> path?.trim()?.takeIf { it.isNotEmpty() }
-        ?.let { PclPluginAction.OpenFile(it) }
     "call", "invoke" -> method?.trim()?.takeIf { it.isNotEmpty() }?.let {
         PclPluginAction.Call(it, arg?.trim()?.takeIf { a -> a.isNotEmpty() })
     }

@@ -176,58 +176,6 @@
         { "type": "space", "height": 8 },
         { "type": "code", "text": "整合包装好之后，第一次启动会比较慢，属正常现象。" }
       ]
-    },
-    {
-      "id": "showcase",
-      "title": "控件展示",
-      "left": ["概览", "排版", "交互"],
-      "blocks": [
-        { "type": "avatar", "resource": "pcl_block_gold_block", "text": "ZPCL 体检助手", "hint": "示例插件 · 1.2.0" },
-        { "type": "banner", "resource": "pcl_block_cobblestone", "text": "第四批新增积木", "hint": "20 种积木 + 10 个动作" },
-        { "type": "section_header", "text": "排版", "badge": "NEW" },
-        { "type": "chips", "items": ["arm64", "armv7", "x86_64", "Java 21"] },
-        { "type": "timeline", "items": ["打开插件管理", "启用插件", "进入控件展示"], "current": 2 },
-        { "type": "accordion", "title": "这是一个折叠面板", "blocks": [
-          { "type": "text", "text": "点开就能看到里面放的积木。" }
-        ] },
-        { "type": "spinner", "text": "这一行模拟加载态" },
-        { "type": "rating", "value": 4, "max": 5 },
-        { "type": "keycap", "text": "Ctrl + Shift + P" },
-        { "type": "highlight", "text": "这一块是主色浅底的高亮文本。" },
-        { "type": "field_row", "text": "主题", "value": "跟随系统", "action": { "type": "hint", "text": "主题由启动器决定" } },
-        { "type": "image_gallery", "resources": ["pcl_block_gold_block", "pcl_block_command_block", "pcl_block_cobblestone"] },
-        { "type": "kv_grid", "items": ["机型|Android 15", "ABI|arm64-v8a", "内存|8 GB"] },
-        { "type": "notice_list", "items": ["第一件事", "第二件事"], "level": "green" },
-        { "type": "badge_row", "items": ["稳定", "推荐", "中文"] },
-        { "type": "footer", "text": "ZPCL Launcher · 插件协议示例" },
-        { "type": "checklist", "items": ["安装启动器|1", "安装插件|1", "体验控件|0"] },
-        { "type": "columns", "blocks": [
-          { "type": "text", "text": "左栏内容" },
-          { "type": "text", "text": "右栏内容" }
-        ] },
-        { "type": "stat_row", "items": ["3|个实例", "1.2 GB|已占用"] },
-        { "type": "card_list", "items": ["下载整合包|从插件自己的数据源取", "反馈问题|打开邮件客户端"],
-          "action": { "type": "hint", "text": "卡片点击动作由插件定义" } },
-        { "type": "labelled_divider", "text": "交互动作" },
-        { "type": "row", "blocks": [
-          { "type": "button", "text": "震一下", "action": { "type": "vibrate", "duration": 120 } },
-          { "type": "button", "text": "朗读", "action": { "type": "tts", "text": "插件协议第四批接口" } }
-        ] },
-        { "type": "row", "blocks": [
-          { "type": "button", "text": "发短信", "action": { "type": "sms", "number": "10086", "text": "查询流量" } },
-          { "type": "button", "text": "权限页", "action": { "type": "permission" } }
-        ] },
-        { "type": "row", "blocks": [
-          { "type": "button", "text": "清空输入", "action": { "type": "clear_inputs" } },
-          { "type": "button", "text": "填默认值", "action": { "type": "set_input", "key": "server", "value": "mc.example.com:25565" } }
-        ] },
-        { "type": "row", "blocks": [
-          { "type": "button", "text": "重新加载", "action": { "type": "refresh" } },
-          { "type": "button", "text": "电池优化", "action": { "type": "battery_optimization" } }
-        ] },
-        { "type": "input", "key": "server", "hint": "服务器地址" },
-        { "type": "button", "text": "用系统应用打开文件", "action": { "type": "open_file", "path": "/sdcard/Download/zpcl-readme.txt" } }
-      ]
     }
   ],
 
@@ -237,13 +185,6 @@
       "label": "体检助手",
       "page": "home",
       "position": "top",
-      "display": "content"
-    },
-    {
-      "section": "download",
-      "label": "控件展示",
-      "page": "showcase",
-      "position": "end",
       "display": "content"
     }
   ]

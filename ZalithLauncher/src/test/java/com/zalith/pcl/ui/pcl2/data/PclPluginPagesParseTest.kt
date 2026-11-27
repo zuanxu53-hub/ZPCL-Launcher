@@ -30,7 +30,7 @@ class PclPluginPagesParseTest {
     @Test
     fun `示例插件整份能解析`() {
         val pages = load()
-        assertEquals(3, pages.size)
+        assertEquals(2, pages.size)
         assertEquals("home", pages[0].id)
         assertEquals("packs", pages[1].id)
     }
@@ -54,37 +54,6 @@ class PclPluginPagesParseTest {
         val kinds = packs.blocks.map { it::class.simpleName }.toSet()
         assertTrue("缺少 version_collection（实际：$kinds）", kinds.contains("VersionCollection"))
         assertTrue("缺少 code（实际：$kinds）", kinds.contains("Code"))
-    }
-
-    @Test
-    fun `第四批积木和动作都能解析`() {
-        val showcase = load().first { it.id == "showcase" }
-        val kinds = showcase.blocks.map { it::class.simpleName }.toSet()
-        listOf(
-            "Avatar", "Banner", "Chips", "Timeline", "Accordion", "Spinner", "Rating",
-            "Keycap", "Highlight", "FieldRow", "SectionHeader", "ImageGallery",
-            "KeyValueGrid", "NoticeList", "BadgeRow", "Footer", "Checklist",
-            "Columns", "StatRow", "CardList",
-        ).forEach { name ->
-            assertTrue("缺少积木 $name（实际：$kinds）", kinds.contains(name))
-        }
-
-        fun flatten(blocks: List<PclPluginBlock>): List<PclPluginBlock> = blocks.flatMap { block ->
-            when (block) {
-                is PclPluginBlock.Row -> flatten(block.blocks)
-                is PclPluginBlock.Card -> flatten(block.blocks)
-                is PclPluginBlock.Columns -> flatten(block.blocks)
-                is PclPluginBlock.Accordion -> flatten(block.blocks)
-                else -> listOf(block)
-            }
-        }
-        val actions = flatten(showcase.blocks).mapNotNull {
-            (it as? PclPluginBlock.Button)?.action
-        }.map { it::class.simpleName }.toSet()
-        listOf("Vibrate", "Tts", "Sms", "Permission", "ClearInputs", "SetInput", "Refresh",
-            "BatteryOptimization", "OpenFile").forEach { name ->
-            assertTrue("缺少动作 $name（实际：$actions）", actions.contains(name))
-        }
     }
 
     @Test
