@@ -41,6 +41,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import com.zalith.pcl.ui.pcl2.theme.PclTextStyle
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -132,6 +134,7 @@ import com.zalith.pcl.utils.getPermissionSettingsAndroid11AndAbove
 import com.zalith.pcl.utils.hasStoragePermission
 import com.zalith.pcl.game.version.installed.VersionFolders
 import com.zalith.pcl.game.version.mod.AllModReader
+import com.zalith.pcl.game.version.mod.compat.ModVersionCompat
 import com.zalith.pcl.game.version.mod.LocalMod
 import com.zalith.pcl.game.version.mod.isEnabled
 import com.zalith.pcl.ui.pcl2.LocalPclNav
@@ -1364,6 +1367,8 @@ private fun PclInstanceModPage(version: Version) {
     var mods by remember { mutableStateOf<List<LocalMod>>(emptyList()) }
     /** 每个 Mod 自带图标（从 jar 里读出来的），key = 文件绝对路径。 */
     var modIcons by remember { mutableStateOf<Map<String, ImageBitmap>>(emptyMap()) }
+    /** 与当前实例版本对不上的 Mod：路径 → 原因。空表示全都对得上（或判断不出来）。 */
+    var conflicts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var loading by remember { mutableStateOf(false) }
     var token by remember { mutableIntStateOf(0) }
     var deleting by remember { mutableStateOf<LocalMod?>(null) }
@@ -1380,6 +1385,15 @@ private fun PclInstanceModPage(version: Version) {
         // 图标要从 jar 里解出来，跟着列表一起在 IO 线程读；
         // PclModIcons 内部按「路径 + 大小 + 修改时间」缓存，重复刷新不会反复解压。
         modIcons = withContext(Dispatchers.IO) { PclModIcons.loadAll(loaded) }
+        // 兼容性要在 IO 线程读 jar 元数据，别放到组合里做
+        val mcVersion = version.getVersionName()
+        conflicts = withContext(Dispatchers.IO) {
+            buildMap {
+                loaded.forEach { mod ->
+                    ModVersionCompat.check(mod.file, mcVersion)?.let { put(mod.file.absolutePath, it) }
+                }
+            }
+        }
         loading = false
     }
 
@@ -1494,6 +1508,21 @@ private fun PclInstanceModPage(version: Version) {
         }
         Spacer(Modifier.height(PclDimens.cardGap))
 
+        // ---- 不兼容提醒：只在真的有冲突时出现，避免平时多一行噪音
+        if (conflicts.isNotEmpty()) {
+            PclCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(15.dp, 12.dp, 15.dp, 12.dp),
+            ) {
+                Text(
+                    text = "有 ${conflicts.size} 个 Mod 与当前版本 ${version.getVersionName()} 不兼容，" +
+                        "已在下方标红。它们大多会在启动时被加载器拒绝，建议换成对应版本。",
+                    style = PclTextStyle.listInfo(p).copy(color = p.redDark),
+                )
+            }
+            Spacer(Modifier.height(PclDimens.cardGap))
+        }
+
         // ---- 列表卡（PCL 的标题栏是一条空标题）
         PclCard(
             modifier = Modifier.fillMaxWidth(),
@@ -1541,10 +1570,15 @@ private fun PclInstanceModPage(version: Version) {
                 else -> visible.forEach { mod ->
                     val enabled = mod.file.isEnabled()
                     val icon = modIcons[mod.file.absolutePath]
+                    // 与当前实例的 MC 版本对不上：标题染红 + 副标题写出它声明的支持范围
+                    val conflict = conflicts[mod.file.absolutePath]
+                    val warnColor = p.redDark
                     // MyLocalModItem：Height="44"；条目一直被当作可勾选项
                     // （PCL 没有「批量模式」——点一下条目就是勾选，底部栏随选中数出现）。
                     PclListItem(
                         title = mod.name,
+                        titleColor = if (conflict != null) warnColor else null,
+                        infoColor = if (conflict != null) warnColor else null,
                         info = buildString {
                             mod.version?.let { append(it) }
                             if (mod.id.isNotBlank()) {
@@ -1556,6 +1590,7 @@ private fun PclInstanceModPage(version: Version) {
                                 append(it)
                             }
                             if (!enabled) append(" · 已禁用")
+                            if (conflict != null) append(" · 与当前版本不兼容（$conflict）")
                         },
                         // MyLocalModItem 的主 Logo：有就画模组自带的图标，
                         // 没有就退回 PCL 的 `Icons/NoIcon.png` 占位；

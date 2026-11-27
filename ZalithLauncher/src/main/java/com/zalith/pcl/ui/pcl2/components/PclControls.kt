@@ -1339,6 +1339,11 @@ fun PclListItem(
     height: Dp = 42.dp,
     fontSize: Int = PclDimens.listItemFontSize,
     infoColor: Color? = null,
+    /**
+     * 标题覆盖色。默认跟随选中/禁用状态；模组与当前版本不兼容时用它标红，
+     * 比只把副标题染红更容易被一眼看到。
+     */
+    titleColor: Color? = null,
     buttons: List<PclListItemButton> = emptyList(),
     /** `MyListItem.MinPaddingRight`，默认 4；左栏条目在 XAML 里显式写成 35。 */
     minPaddingRight: Dp = 4.dp,
@@ -1566,7 +1571,7 @@ fun PclListItem(
                     style = PclTextStyle.listTitle(p).copy(
                         fontSize = fontSize.sp,
                         lineHeight = PclTextStyle.lineHeight(fontSize),
-                        color = contentColor,
+                        color = titleColor ?: contentColor,
                     ),
                     maxLines = 1,
                 )
