@@ -77,4 +77,64 @@ class ModVersionCompatTest {
         assertNull(ModVersionCompat.evaluate("${'$'}{file.jarVersion}", "1.20.1"))
         assertNull(ModVersionCompat.evaluate(">=1.20", "24w14a"))
     }
+
+    /** 端到端：真的造一个 jar，验证从元数据到判定的整条链路 */
+    @Test
+    fun `从 fabric mod json 读取区间`() {
+        val jar = buildJar(
+            "fabric.mod.json" to """{"id":"sodium","depends":{"minecraft":">=26.2 <26.3"}}"""
+        )
+        assertEquals("声明支持 >=26.2 <26.3，当前是 1.21.1", ModVersionCompat.check(jar, "1.21.1"))
+        assertNull(ModVersionCompat.check(jar, "26.2"))
+        jar.delete()
+    }
+
+    @Test
+    fun `fabric 数组形式的 depends 取交集`() {
+        val jar = buildJar(
+            "fabric.mod.json" to """{"id":"iris","depends":{"minecraft":[">=26.2","<26.3"]}}"""
+        )
+        assertNull(ModVersionCompat.check(jar, "26.2"))
+        assertEquals("声明支持 >=26.2 <26.3，当前是 26.3", ModVersionCompat.check(jar, "26.3"))
+        jar.delete()
+    }
+
+    @Test
+    fun `从 forge mods toml 读取区间`() {
+        val toml = """
+            modLoader="javafml"
+            [[mods]]
+            modId="examplemod"
+            version="1.0"
+            [[dependencies.examplemod]]
+            modId="minecraft"
+            mandatory=true
+            versionRange="[1.20,1.21)"
+            ordering="NONE"
+            side="BOTH"
+        """.trimIndent()
+        val jar = buildJar("META-INF/mods.toml" to toml)
+        assertNull(ModVersionCompat.check(jar, "1.20.4"))
+        assertEquals("声明支持 [1.20,1.21)，当前是 1.21", ModVersionCompat.check(jar, "1.21"))
+        jar.delete()
+    }
+
+    @Test
+    fun `没有版本声明的 jar 不报`() {
+        val jar = buildJar("fabric.mod.json" to """{"id":"x"}""")
+        assertNull(ModVersionCompat.check(jar, "1.21"))
+        jar.delete()
+    }
+
+    private fun buildJar(vararg entries: Pair<String, String>): java.io.File {
+        val file = java.io.File.createTempFile("modcompat", ".jar")
+        java.util.zip.ZipOutputStream(file.outputStream()).use { zip ->
+            entries.forEach { (name, text) ->
+                zip.putNextEntry(java.util.zip.ZipEntry(name))
+                zip.write(text.toByteArray())
+                zip.closeEntry()
+            }
+        }
+        return file
+    }
 }

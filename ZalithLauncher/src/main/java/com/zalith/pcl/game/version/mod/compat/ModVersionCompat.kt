@@ -35,6 +35,12 @@ private const val TAG = "ModVersionCompat"
  */
 object ModVersionCompat {
 
+    /** 读到的原始区间文本，给调试版展示用 */
+    private val rawCache = object : LinkedHashMap<String, String>(256, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>): Boolean =
+            size > 512
+    }
+
     /** 结果缓存；key 带大小与修改时间，文件被替换后自然失效 */
     private val cache = object : LinkedHashMap<String, String?>(256, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String?>): Boolean =
@@ -52,6 +58,10 @@ object ModVersionCompat {
         val constraint = runCatching { readConstraint(modFile) }
             .onFailure { Logger.warning(TAG, "读取 Mod 版本约束失败：${modFile.name}", it) }
             .getOrNull()
+        synchronized(rawCache) {
+            rawCache["${modFile.absolutePath}|${modFile.length()}|${modFile.lastModified()}"] =
+                constraint?.raw ?: ""
+        }
 
         val reason = if (constraint == null || constraint.isUnknown()) {
             null
@@ -72,6 +82,18 @@ object ModVersionCompat {
         val constraint = Constraint(listOf(constraintText), constraintText)
         if (constraint.isUnknown()) return null
         return constraint.matches(target)
+    }
+
+    /**
+     * 调试版用：这个 jar 到底声明了什么区间？`null` 表示没读到任何声明。
+     * 不做判定，纯粹把中间结果露出来 —— 排「该红没红」时先看这里。
+     */
+    fun describe(modFile: File): String? {
+        val key = "${modFile.absolutePath}|${modFile.length()}|${modFile.lastModified()}"
+        synchronized(rawCache) { rawCache[key] }?.let { return it.ifEmpty { null } }
+        val raw = runCatching { readConstraint(modFile)?.raw }.getOrNull()
+        synchronized(rawCache) { rawCache[key] = raw ?: "" }
+        return raw
     }
 
     /** 清缓存（列表整批刷新时用不到，留着给「装完新模组」之类的场景） */

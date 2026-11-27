@@ -1591,6 +1591,11 @@ private fun PclInstanceModPage(version: Version) {
                             }
                             if (!enabled) append(" · 已禁用")
                             if (conflict != null) append(" · 与当前版本不兼容（$conflict）")
+                            // 调试版：把读到的声明范围直接摆出来，方便确认「到底读到了没有」
+                            if (com.zalith.pcl.BuildConfig.DEBUG) {
+                                val declared = ModVersionCompat.describe(mod.file)
+                                append(if (declared != null) " · 声明：$declared" else " · 未读到版本声明")
+                            }
                         },
                         // MyLocalModItem 的主 Logo：有就画模组自带的图标，
                         // 没有就退回 PCL 的 `Icons/NoIcon.png` 占位；
