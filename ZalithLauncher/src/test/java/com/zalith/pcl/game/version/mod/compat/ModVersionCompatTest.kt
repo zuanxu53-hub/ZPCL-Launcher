@@ -137,4 +137,34 @@ class ModVersionCompatTest {
         }
         return file
     }
+
+    /** 元数据没写 minecraft 时，退回文件名里的 `+mc1.21.1` 标记 */
+    @Test
+    fun `文件名里的 mc 标记兜底`() {
+        // 不能用 createTempFile：它会在名字后面追加随机数字，"mc26.3" 会变成 "mc26.32675..."
+        val dir = kotlin.io.path.createTempDirectory("modcompat").toFile()
+        val jar = java.io.File(dir, "Sodium-0.9.2+mc26.3.jar")
+        java.util.zip.ZipOutputStream(jar.outputStream()).use { zip ->
+            zip.putNextEntry(java.util.zip.ZipEntry("fabric.mod.json"))
+            zip.write("""{"id":"sodium"}""".toByteArray())
+            zip.closeEntry()
+        }
+        assertEquals("声明支持 文件名 mc26.3，当前是 26.2", ModVersionCompat.check(jar, "26.2"))
+        assertNull(ModVersionCompat.check(jar, "26.3"))
+        jar.delete()
+        dir.delete()
+    }
+
+    /** 元数据优先：文件名的 mc 标记只在读不到 depends 时才用 */
+    @Test
+    fun `元数据优先于文件名`() {
+        val jar = java.io.File.createTempFile("mod+mc1.20", ".jar")
+        java.util.zip.ZipOutputStream(jar.outputStream()).use { zip ->
+            zip.putNextEntry(java.util.zip.ZipEntry("fabric.mod.json"))
+            zip.write("""{"id":"x","depends":{"minecraft":">=1.21"}}""".toByteArray())
+            zip.closeEntry()
+        }
+        assertNull(ModVersionCompat.check(jar, "1.21.1"))
+        jar.delete()
+    }
 }

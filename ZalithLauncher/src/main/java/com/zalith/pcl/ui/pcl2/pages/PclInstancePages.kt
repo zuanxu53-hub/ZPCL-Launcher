@@ -1590,11 +1590,11 @@ private fun PclInstanceModPage(version: Version) {
                                 append(it)
                             }
                             if (!enabled) append(" · 已禁用")
-                            if (conflict != null) append(" · 与当前版本不兼容（$conflict）")
-                            // 调试版：把读到的声明范围直接摆出来，方便确认「到底读到了没有」
+                            // 只留一句结论，不再把「声明支持 xxx」塞进括号里 —— 太吵
+                            if (conflict != null) append(" · 与当前版本不兼容")
+                            // 调试版：把「读到了什么」摆出来，方便确认「该红没红」的原因
                             if (com.zalith.pcl.BuildConfig.DEBUG) {
-                                val declared = ModVersionCompat.describe(mod.file)
-                                append(if (declared != null) " · 声明：$declared" else " · 未读到版本声明")
+                                append(" · ").append(ModVersionCompat.diagnose(mod.file))
                             }
                         },
                         // MyLocalModItem 的主 Logo：有就画模组自带的图标，
