@@ -118,6 +118,21 @@ sealed interface PclPluginBlock {
         val title: String? = null,
     ) : PclPluginBlock
 
+    /**
+     * 提示条。[level] 取 `info` / `warn` / `error`，决定底色与文字颜色。
+     * 比 `text` 更显眼，用来放「这个操作会删除存档」这类必须看见的话。
+     */
+    data class Notice(val text: String, val level: String = "info") : PclPluginBlock
+
+    /** 键值行：左边灰色标签、右边正文，右对齐。适合列版本号、路径、作者。 */
+    data class KeyValue(val key: String, val value: String) : PclPluginBlock
+
+    /** 进度条。[value] 取 0..1，超出会被夹到边界；[text] 为空时显示百分比。 */
+    data class Progress(val value: Float, val text: String? = null) : PclPluginBlock
+
+    /** 小标签。[text] 里可以带数字，例如 `已启用 3 项`。 */
+    data class Badge(val text: String) : PclPluginBlock
+
     /** A plugin-backed version collection rendered with native launcher controls. */
     data class VersionCollection(
         val title: String,
@@ -133,6 +148,15 @@ sealed interface PclPluginBlock {
 sealed interface PclPluginAction {
     /** 弹一条底部提示。 */
     data class Hint(val text: String) : PclPluginAction
+
+    /** 返回上一页（插件页里自己造了层级时用）。 */
+    data object Back : PclPluginAction
+
+    /**
+     * 调插件 ContentProvider 的某个方法，把 `json` 里的 `message` 字段当提示弹出来。
+     * 动作本身不读返回值做事 —— 需要结果驱动界面时请用 `version_collection`。
+     */
+    data class Call(val method: String, val arg: String? = null) : PclPluginAction
 
     /** 打开另一个插件页面（同一次 pages.json 里的 id）。 */
     data class Page(val id: String) : PclPluginAction
@@ -172,6 +196,8 @@ private data class ActionJson(
     @SerializedName("id") val id: String? = null,
     @SerializedName("value") val value: String? = null,
     @SerializedName("url") val url: String? = null,
+    @SerializedName("method") val method: String? = null,
+    @SerializedName("arg") val arg: String? = null,
     @SerializedName("package") val pkg: String? = null,
 )
 
@@ -200,6 +226,9 @@ private data class BlockJson(
     @SerializedName("groups") val groups: List<String>? = null,
     @SerializedName("group_icons") val groupIcons: Map<String, String>? = null,
     @SerializedName("options") val options: List<OptionJson>? = null,
+    @SerializedName("key") val key: String? = null,
+    @SerializedName("value") val value: String? = null,
+    @SerializedName("level") val level: String? = null,
 )
 
 /**
@@ -357,6 +386,24 @@ private fun BlockJson.toBlock(): PclPluginBlock? = when (type?.trim()?.lowercase
     "icon" -> resource?.trim()?.takeIf { it.isNotEmpty() }?.let {
         PclPluginBlock.Icon(it, (size ?: 48).coerceIn(16, 128))
     }
+    "notice", "alert", "tip" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        PclPluginBlock.Notice(it, level = level?.trim()?.lowercase() ?: "info")
+    }
+    "kv", "key_value", "field" -> {
+        val k = key?.trim()?.takeIf { k -> k.isNotEmpty() }
+        val v = (text ?: value)?.trim()?.takeIf { v -> v.isNotEmpty() }
+        if (k == null || v == null) null else PclPluginBlock.KeyValue(k, v)
+    }
+    "progress", "bar" -> {
+        // 允许传 0..1 也允许传 0..100：大于 1 的按百分数理解
+        val raw = value?.trim()?.toFloatOrNull() ?: 0f
+        val v = if (raw > 1f) raw / 100f else raw
+        PclPluginBlock.Progress(
+            value = v.coerceIn(0f, 1f),
+            text = text?.trim()?.takeIf { t -> t.isNotEmpty() },
+        )
+    }
+    "badge", "chip", "tag" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginBlock.Badge(it) }
     "version_collection" -> {
         val method = method?.trim()?.takeIf { it.isNotEmpty() }
         val detail = detailMethod?.trim()?.takeIf { it.isNotEmpty() }
@@ -392,5 +439,9 @@ private fun ActionJson.toAction(): PclPluginAction? = when (type?.trim()?.lowerc
     "copy" -> text?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.Copy(it) }
     "app", "launch_app" -> pkg?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.LaunchApp(it) }
     "app_info", "settings" -> pkg?.trim()?.takeIf { it.isNotEmpty() }?.let { PclPluginAction.AppInfo(it) }
+    "back", "close" -> PclPluginAction.Back
+    "call", "invoke" -> method?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        PclPluginAction.Call(it, arg?.trim()?.takeIf { a -> a.isNotEmpty() })
+    }
     else -> null
 }

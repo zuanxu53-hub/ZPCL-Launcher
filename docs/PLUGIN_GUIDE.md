@@ -65,6 +65,12 @@
 | 页面热加载 | 进首页重读 `pages.json`，无需重启 | 1.4.1 |
 | 动作白名单 | 只执行 2.1 列出的 9 种动作，其余忽略 | 1.4.0 |
 
+### 2.5 新增积木与动作（1.5.6+）
+
+`notice` / `kv` / `progress` / `badge` 四种积木，与 `back` / `call` 两个动作是 1.5.6 加进来的；
+老版本启动器会把不认识的积木**直接跳过**，所以新插件用了它们也不会在老启动器上崩，
+只是那几块不显示。
+
 ### 2.5 版本矩阵
 
 | 启动器 | 新增的开放接口 |
@@ -190,6 +196,10 @@ assets/zplugin/
 | `status`             | `package`、`text`                   | 显示某应用的安装状态：`已安装 v1.21.90` / `未安装`；回到前台自动刷新 |
 | `icon`               | `resource`、`size`                  | 引用 `assets/zplugin/res/` 里的图片              |
 | `version_collection` | 见第六节                               | 插件供数据的版本列表，启动器用原生样式渲染                      |
+| `notice`             | `text`、`level`                      | 提示条；`level` 取 `info` / `warn` / `error`（后两者红底）  |
+| `kv`                 | `key`、`value`                       | 键值行：左灰标签、右正文，两端对齐                            |
+| `progress`           | `value`、`text`                      | 进度条；`value` 可传 0–1 或 0–100，`text` 为空时显示百分比        |
+| `badge`              | `text`                             | 小标签，适合「已启用 3 项」这类短状态                          |
 
 ### 5.5 动作（action）
 
@@ -204,6 +214,8 @@ assets/zplugin/
 | `install`  | —         | 让用户选一个本地 APK，交给系统安装器（不需要存储权限）                   |
 | `app`      | `package` | 启动另一个已安装的应用                                     |
 | `app_info` | `package` | 打开系统的「应用信息」页                                    |
+| `back`     | —         | 返回上一页（插件页自己造了层级时用）                              |
+| `call`     | `method`、`arg` | 调插件 ContentProvider 的某个方法，把返回 `json` 里的 `message` 弹成提示 |
 
 ## 六、数据通道（版本列表 / 网盘源）
 

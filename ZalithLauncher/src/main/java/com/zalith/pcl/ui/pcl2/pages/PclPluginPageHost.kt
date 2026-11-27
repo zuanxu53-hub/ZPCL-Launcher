@@ -50,6 +50,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -126,6 +129,11 @@ private fun PclPluginLeft(labels: List<String>) {
 fun PclPluginPageInline(spec: PclPluginPageSpec) {
     val all = PclUiRuntime.pages
     val nav = LocalPclNav.current
+    // 登记返回动作给 runPclPluginAction 用（它是普通函数，读不到 nav）
+    DisposableEffect(Unit) {
+        PclUiRuntime.navBack = { nav.back() }
+        onDispose { PclUiRuntime.navBack = null }
+    }
     val context = LocalContext.current
     // 「安装本地 APK」是通用动作：挑文件 → 复制进缓存 → 交给系统安装器。
     // 走系统文件选择器，不需要任何存储权限。
@@ -264,6 +272,75 @@ private fun PclPluginBlockView(
                     checked = it
                     runPclPluginAction(block.action, all, pluginId, onInstall, onPush, onSection)
                 },
+            )
+        }
+
+        // 提示条：info 走主题浅蓝，warn/error 走红系。插件不方便自己配色，这里给定三种。
+        is PclPluginBlock.Notice -> {
+            val (bg, fg) = when (block.level) {
+                "warn", "warning", "error", "danger" -> p.redLight to p.redDark
+                else -> p.color7 to p.color2
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(bg)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    text = block.text,
+                    style = PclTextStyle.base(p).copy(color = fg),
+                )
+            }
+        }
+
+        is PclPluginBlock.KeyValue -> Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = block.key,
+                style = PclTextStyle.base(p).copy(color = p.gray2),
+            )
+            Text(
+                text = block.value,
+                style = PclTextStyle.base(p).copy(color = p.color1, fontWeight = FontWeight.SemiBold),
+            )
+        }
+
+        is PclPluginBlock.Progress -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = block.text ?: "${(block.value * 100).toInt()} %",
+                style = PclTextStyle.base(p).copy(color = p.color2, fontWeight = FontWeight.SemiBold),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(p.color6),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(block.value.coerceIn(0f, 1f))
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(p.color3),
+                )
+            }
+        }
+
+        is PclPluginBlock.Badge -> Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .background(p.color7)
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+        ) {
+            Text(
+                text = block.text,
+                style = PclTextStyle.base(p).copy(color = p.color2, fontWeight = FontWeight.SemiBold),
             )
         }
 
@@ -637,6 +714,44 @@ private fun runPclPluginAction(
             }
             if (ctx == null || plugin == null || !ZlPluginManager.launch(ctx, plugin)) {
                 PclHintHost.push("没有找到这个插件的界面，重新装一次插件 APK 再试。", PclHintTheme.Red)
+            }
+        }
+
+        is PclPluginAction.Back -> {
+            val back = PclUiRuntime.navBack
+            if (back != null) back() else PclHintHost.push("已经是第一页了。", PclHintTheme.Blue)
+        }
+
+        // 通用数据通道：调插件 provider，把返回里的 message 当提示弹出来。
+        // 结果只用于提示 —— 需要拿数据渲染界面请用 version_collection。
+        is PclPluginAction.Call -> {
+            val ctx = PclUiRuntime.appContext
+            val pkg = ctx?.let { c ->
+                runCatching { ZlPluginManager.list(c).firstOrNull { it.id == pluginId } }.getOrNull()
+            }?.let { it.pkg.ifBlank { it.id } }
+            if (ctx == null || pkg == null) {
+                PclHintHost.push("插件不可用。", PclHintTheme.Red)
+            } else {
+                val result = runCatching {
+                    ctx.contentResolver.call(
+                        Uri.parse("content://$pkg.pclplugin"),
+                        action.method,
+                        action.arg,
+                        null,
+                    )
+                }.getOrNull()
+                val err = result?.getString("error")
+                val json = result?.getString("json")
+                when {
+                    err != null -> PclHintHost.push(err, PclHintTheme.Red)
+                    json != null -> {
+                        val msg = runCatching {
+                            org.json.JSONObject(json).optString("message").takeIf { it.isNotBlank() }
+                        }.getOrNull() ?: "已完成"
+                        PclHintHost.push(msg, PclHintTheme.Green)
+                    }
+                    else -> PclHintHost.push("插件没有返回数据。", PclHintTheme.Red)
+                }
             }
         }
 

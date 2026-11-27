@@ -663,6 +663,13 @@ object PclUiRuntime {
     var themeName by mutableStateOf<String?>(null)
         private set
 
+    /**
+     * 宿主当前的「返回上一页」。插件页的 `back` 动作调它 ——
+     * 动作是在普通函数里执行的，拿不到 CompositionLocal，只能由宿主在组合期间登记。
+     * null = 没有可返回的地方。
+     */
+    var navBack: (() -> Unit)? = null
+
     /** 应用 Context：插件渲染器加载（DexClassLoader / 解 dex）时要用。 */
     var appContext: android.content.Context? = null
 
