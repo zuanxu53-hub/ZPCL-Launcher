@@ -1431,6 +1431,7 @@ private fun PclInstanceModPage(version: Version) {
         when (filter) {
             1 -> mod.file.isEnabled()
             2 -> !mod.file.isEnabled()
+            3 -> conflicts[mod.file.absolutePath] != null
             else -> true
         }
     }
@@ -1543,14 +1544,22 @@ private fun PclInstanceModPage(version: Version) {
                 // 「已禁用」这个视图 —— 用户看不到那两枚胶囊，更没法确认某个 Mod 到底禁用没。
                 // 计数为 0 的胶囊点进去只会看到一句「没有符合当前筛选条件的 Mod」，无害，
                 // 于是改成常驻，同时保留原版「当前筛选一定可见」的那半条规则。
+                // 「不兼容」只在真有冲突时出现：枚数恒为 0 的胶囊对用户没意义
+                val conflictCount = searched.count { conflicts[it.file.absolutePath] != null }
                 val pills = buildList {
                     add((if (searching) "搜索结果" else "全部") to 0)
                     add("已启用" to 1)
                     add("已禁用" to 2)
+                    if (conflictCount > 0) add("不兼容" to 3)
                 }
                 pills.forEach { (label, index) ->
                     PclPillButton(
-                        text = "$label (${if (index == 0) anyCount else if (index == 1) enabledCount else disabledCount})",
+                        text = "$label (${when (index) {
+                            0 -> anyCount
+                            1 -> enabledCount
+                            2 -> disabledCount
+                            else -> conflictCount
+                        }})",
                         checked = filter == index,
                         highlight = true,
                         onClick = { filter = index },
@@ -1592,10 +1601,6 @@ private fun PclInstanceModPage(version: Version) {
                             if (!enabled) append(" · 已禁用")
                             // 只留一句结论，不再把「声明支持 xxx」塞进括号里 —— 太吵
                             if (conflict != null) append(" · 与当前版本不兼容")
-                            // 调试版：把「读到了什么」摆出来，方便确认「该红没红」的原因
-                            if (com.zalith.pcl.BuildConfig.DEBUG) {
-                                append(" · ").append(ModVersionCompat.diagnose(mod.file))
-                            }
                         },
                         // MyLocalModItem 的主 Logo：有就画模组自带的图标，
                         // 没有就退回 PCL 的 `Icons/NoIcon.png` 占位；

@@ -120,29 +120,7 @@ object ModVersionCompat {
         return fromMeta ?: filenameConstraint(jar)
     }
 
-    /** 排「该红没红」用：把读到的入口情况说清楚 */
-    fun diagnose(modFile: File): String {
-        if (!modFile.isFile) return "文件不存在"
-        return runCatching {
-            ZipFile(modFile).use { zip ->
-                val hasFabric = zip.getEntry("fabric.mod.json") != null
-                val hasQuilt = zip.getEntry("quilt.mod.json") != null
-                val hasNeo = zip.getEntry("META-INF/neoforge.mods.toml") != null
-                val hasForge = zip.getEntry("META-INF/mods.toml") != null
-                val mcDep = if (hasFabric) fabricConstraint(
-                    zip.getInputStream(zip.getEntry("fabric.mod.json")!!).bufferedReader().use { it.readText() }
-                )?.raw else null
-                buildString {
-                    append("fabric=").append(hasFabric)
-                    append(" quilt=").append(hasQuilt)
-                    append(" neoforge=").append(hasNeo)
-                    append(" forge=").append(hasForge)
-                    mcDep?.let { append(" mc依赖=").append(it) }
-                    if (mcDep == null && hasFabric) append(" 但无 depends.minecraft")
-                }
-            }
-        }.getOrElse { "读取失败：${it.message}" }
-    }
+    
 
     private fun readMetadataConstraint(jar: File): Constraint? {
         ZipFile(jar).use { zip ->
