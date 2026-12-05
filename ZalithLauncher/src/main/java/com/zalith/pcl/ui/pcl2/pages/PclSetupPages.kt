@@ -251,6 +251,11 @@ private fun memoryStats(context: Context): Pair<Int, Int> {
     return (totalMb - availMb).coerceAtLeast(0) to totalMb
 }
 
+/** 渲染器 / 驱动下拉里的「导入」伪选项（不会被写进设置）。 */
+private const val IMPORT_RENDERER_FILE = "::import:renderer:file"
+private const val IMPORT_RENDERER_DIR = "::import:renderer:dir"
+private const val IMPORT_DRIVER = "::import:driver:zip"
+
 /* ============================================================================
  *  PageSetupLaunch —— 启动
  * ==========================================================================*/
@@ -338,13 +343,17 @@ private fun PclRenderingCard() {
     val defaultRendererId = remember { PclSettings.defaultRendererId() }
     val rendererIds = remember(rendererOptions, defaultRendererId) {
         val ids = rendererOptions.map { it.first }
-        when {
+        val base = when {
             ids.isEmpty() -> listOf(defaultRendererId)
             defaultRendererId.isEmpty() || defaultRendererId in ids -> ids
             else -> listOf(defaultRendererId) + ids
         }
+        base + listOf(IMPORT_RENDERER_FILE, IMPORT_RENDERER_DIR)
     }
-    val rendererNames = rendererOptions.toMap()
+    val rendererNames = rendererOptions.toMap() + mapOf(
+        IMPORT_RENDERER_FILE to "从文件导入渲染器（.so / .zip）…",
+        IMPORT_RENDERER_DIR to "导入渲染器目录…",
+    )
     val selectedRendererId = AllSettings.renderer.state.ifEmpty { defaultRendererId }
 
     val driverOptions = remember(importToken) {
@@ -352,9 +361,11 @@ private fun PclRenderingCard() {
             .getOrDefault(emptyList())
     }
     val currentDriver = AllSettings.vulkanDriver.state
-    val driverIds = (listOf(currentDriver) + driverOptions.map { it.first }).distinct()
+    val driverIds = (listOf(currentDriver) + driverOptions.map { it.first } + IMPORT_DRIVER)
+        .distinct()
     val driverNames = driverOptions.toMap() + (currentDriver to
-        (driverOptions.firstOrNull { it.first == currentDriver }?.second ?: currentDriver))
+        (driverOptions.firstOrNull { it.first == currentDriver }?.second ?: currentDriver)) +
+        (IMPORT_DRIVER to "从文件导入驱动（AdrenoTools ZIP）…")
 
     // 新一代渲染器插件（MobileGlues 这类）会带一组可配置环境变量。
     // 原生界面在「全局渲染器」右侧有枚齿轮，点开就是 `RendererV2ConfigDialog`；
@@ -464,6 +475,14 @@ private fun PclRenderingCard() {
                         // 所以这里要先兜住 null 再查名字。
                         label = { id -> id?.let { rendererNames[it] ?: it }.orEmpty() },
                         onSelect = { id ->
+                            if (id == IMPORT_RENDERER_FILE) {
+                                rendererFilePicker.launch(arrayOf("*/*"))
+                                return@PclComboBox
+                            }
+                            if (id == IMPORT_RENDERER_DIR) {
+                                rendererDirPicker.launch(null)
+                                return@PclComboBox
+                            }
                             AllSettings.renderer.save(id)
                             // 选到和 GPU 厂商不符的渲染器时立刻说清楚：
                             // 这类组合会在原生层崩，而不是在启动器里报错。
@@ -485,43 +504,16 @@ private fun PclRenderingCard() {
                     }
                 }
             }
-            // 自定义渲染器（第三方 / 自编译 .so）导入入口
-            Row(
-                modifier = Modifier.padding(start = 110.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                PclExtraTextButton(
-                    text = "从文件导入渲染器",
-                    logo = PclIcons.addBox,
-                    logoScale = 0.9f,
-                    onClick = { rendererFilePicker.launch(arrayOf("*/*")) },
-                )
-                PclExtraTextButton(
-                    text = "导入渲染器目录",
-                    logo = PclIcons.fileCopy,
-                    logoScale = 0.9f,
-                    onClick = { rendererDirPicker.launch(null) },
-                )
-            }
             SettingCombo(
                 label = "Vulkan 驱动",
                 items = driverIds,
                 selected = currentDriver,
                 labelOf = { driverNames[it] ?: it },
-                onSelect = { AllSettings.vulkanDriver.save(it) },
+                onSelect = {
+                    if (it == IMPORT_DRIVER) driverFilePicker.launch(arrayOf("application/zip"))
+                    else AllSettings.vulkanDriver.save(it)
+                },
             )
-            // AdrenoTools 格式驱动包（meta.json + libvulkan_freedreno.so）导入入口
-            Row(
-                modifier = Modifier.padding(start = 110.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                PclExtraTextButton(
-                    text = "从文件导入驱动",
-                    logo = PclIcons.addBox,
-                    logoScale = 0.9f,
-                    onClick = { driverFilePicker.launch(arrayOf("application/zip")) },
-                )
-            }
             // 图形 API 的标签与可选列表统一来自 `uiLabel` / `GRAPHICS_API_CHOICES`：
             // 原来这里手写一套 when、实例设置页又用 displayName 兜一套，
             // 结果就是那个页面里出现两个一模一样的「OpenGL」。

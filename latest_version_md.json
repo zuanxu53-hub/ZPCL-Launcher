@@ -22,16 +22,16 @@
   "files": [],
   "default_body": {
     "language": "NULL",
-    "markdown": "这是 **ZPCL Launcher** 的 1.5.7 版本。\n\n- 版本号：1.5.7（versionCode 200110）\n- 覆盖安装即可升级，包名未变\n\n### 本版改动\n\n**新增**\n\n- 渲染器「从文件导入」：版本设置的渲染器下拉下方、全局渲染设置里都能直接选 `.so`、包含 `.so` 的 `.zip`，或整个目录。导入后立即出现在渲染器列表里。\n- Vulkan 驱动「从文件导入」：支持 AdrenoTools 格式的驱动包（`meta.json` + `libvulkan_freedreno.so`）。内置 Turnip 不认的新 GPU（例如 Adreno 710）可以换成自己带的驱动。\n- 原生「视频设置」页的渲染器卡片与驱动卡片也补上了导入按钮。\n\n**修复**\n\n- 部分设备从游戏返回启动器后，再次进入游戏画面一直不刷新\n\n官网：https://zpcl.fun\n"
+    "markdown": "这是 **ZPCL Launcher** 的 1.5.7 版本。\n\n- 版本号：1.5.7（versionCode 200110）\n- 覆盖安装即可升级，包名未变\n\n### 本版改动\n\n**新增**\n\n- 渲染器「从文件导入」：渲染器 / 驱动的下拉里直接多出「从文件导入」项，点它就能选 `.so`、包含 `.so` 的 `.zip`，或整个目录。导入后立即出现在下拉列表里。\n- Vulkan 驱动「从文件导入」：支持 AdrenoTools 格式的驱动包（`meta.json` + `libvulkan_freedreno.so`）。内置 Turnip 不认的新 GPU（例如 Adreno 710）可以换成自己带的驱动。\n- 原生「视频设置」页的渲染器卡片与驱动卡片也补上了导入按钮。\n\n**修复**\n\n- 部分设备从游戏返回启动器后，再次进入游戏画面一直不刷新\n\n官网：https://zpcl.fun\n"
   },
   "bodies": [
     {
       "language": "zh",
-      "markdown": "这是 **ZPCL Launcher** 的 1.5.7 版本。\n\n- 版本号：1.5.7（versionCode 200110）\n- 覆盖安装即可升级，包名未变\n\n### 本版改动\n\n**新增**\n\n- 渲染器「从文件导入」：版本设置的渲染器下拉下方、全局渲染设置里都能直接选 `.so`、包含 `.so` 的 `.zip`，或整个目录。导入后立即出现在渲染器列表里。\n- Vulkan 驱动「从文件导入」：支持 AdrenoTools 格式的驱动包（`meta.json` + `libvulkan_freedreno.so`）。内置 Turnip 不认的新 GPU（例如 Adreno 710）可以换成自己带的驱动。\n- 原生「视频设置」页的渲染器卡片与驱动卡片也补上了导入按钮。\n\n**修复**\n\n- 部分设备从游戏返回启动器后，再次进入游戏画面一直不刷新\n\n官网：https://zpcl.fun\n"
+      "markdown": "这是 **ZPCL Launcher** 的 1.5.7 版本。\n\n- 版本号：1.5.7（versionCode 200110）\n- 覆盖安装即可升级，包名未变\n\n### 本版改动\n\n**新增**\n\n- 渲染器「从文件导入」：渲染器 / 驱动的下拉里直接多出「从文件导入」项，点它就能选 `.so`、包含 `.so` 的 `.zip`，或整个目录。导入后立即出现在下拉列表里。\n- Vulkan 驱动「从文件导入」：支持 AdrenoTools 格式的驱动包（`meta.json` + `libvulkan_freedreno.so`）。内置 Turnip 不认的新 GPU（例如 Adreno 710）可以换成自己带的驱动。\n- 原生「视频设置」页的渲染器卡片与驱动卡片也补上了导入按钮。\n\n**修复**\n\n- 部分设备从游戏返回启动器后，再次进入游戏画面一直不刷新\n\n官网：https://zpcl.fun\n"
     },
     {
       "language": "en",
-      "markdown": "This is **ZPCL Launcher** 1.5.7.\n\n- Version: 1.5.7 (versionCode 200110)\n- Installs over the previous build; the package name is unchanged\n\n### Changes\n\n**New**\n\n- Renderer import: below the renderer dropdown in version settings and in the global rendering settings you can now pick a `.so`, a `.zip` containing a `.so`, or a whole directory. The imported renderer shows up in the renderer list right away.\n- Vulkan driver import: AdrenoTools driver packages (`meta.json` + `libvulkan_freedreno.so`) are supported. GPUs the built-in Turnip does not know (such as Adreno 710) can use a driver you supply.\n- The renderer and driver cards in the native Video Settings page also gained import buttons.\n\n**Fixes**\n\n- On some devices the game picture stopped refreshing after returning to the launcher and entering the game again\n\nOfficial site: https://zpcl.fun\n"
+      "markdown": "This is **ZPCL Launcher** 1.5.7.\n\n- Version: 1.5.7 (versionCode 200110)\n- Installs over the previous build; the package name is unchanged\n\n### Changes\n\n**New**\n\n- Renderer import: the renderer and driver dropdowns now contain an “Import from file” entry, letting you pick a `.so`, a `.zip` containing a `.so`, or a whole directory. The imported item shows up in the dropdown right away.\n- Vulkan driver import: AdrenoTools driver packages (`meta.json` + `libvulkan_freedreno.so`) are supported. GPUs the built-in Turnip does not know (such as Adreno 710) can use a driver you supply.\n- The renderer and driver cards in the native Video Settings page also gained import buttons.\n\n**Fixes**\n\n- On some devices the game picture stopped refreshing after returning to the launcher and entering the game again\n\nOfficial site: https://zpcl.fun\n"
     }
   ]
 }

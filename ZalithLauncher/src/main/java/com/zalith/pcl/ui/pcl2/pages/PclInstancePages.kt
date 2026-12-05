@@ -1255,32 +1255,25 @@ private fun PclInstanceSetupPage(version: Version) {
                     .firstOrNull { it.first == PclSettings.currentRendererId() }
                     ?.second
                 val followLabel = globalName?.let { "跟随全局设置（$it）" } ?: "跟随全局设置"
-                val items = listOf("" to followLabel) + rendererOptions
+                val items = listOf("" to followLabel) + rendererOptions + listOf(
+                    INSTANCE_IMPORT_RENDERER_FILE to "从文件导入渲染器（.so / .zip）…",
+                    INSTANCE_IMPORT_RENDERER_DIR to "导入渲染器目录…",
+                )
                 PclComboBox(
                     items = items,
                     selected = items.firstOrNull { it.first == config.renderer } ?: items.first(),
                     label = { it?.second.orEmpty() },
                     modifier = Modifier.fillMaxWidth(),
-                    onSelect = { config.renderer = it.first; saveToken() },
-                )
-            }
-            // 内置渲染器列表是写死的，自定义 .so（如第三方编译的 libmobileglues.so）没有注入点。
-            // 这两个入口把文件导入到 files/local_renderers，导入后直接注册进渲染器表。
-            Row(
-                modifier = Modifier.padding(start = 110.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                PclExtraTextButton(
-                    text = "从文件导入渲染器",
-                    logo = PclIcons.addBox,
-                    logoScale = 0.9f,
-                    onClick = { rendererFilePicker.launch(arrayOf("*/*")) },
-                )
-                PclExtraTextButton(
-                    text = "导入渲染器目录",
-                    logo = PclIcons.fileCopy,
-                    logoScale = 0.9f,
-                    onClick = { rendererDirPicker.launch(null) },
+                    onSelect = { option ->
+                        when (option.first) {
+                            INSTANCE_IMPORT_RENDERER_FILE -> rendererFilePicker.launch(arrayOf("*/*"))
+                            INSTANCE_IMPORT_RENDERER_DIR -> rendererDirPicker.launch(null)
+                            else -> {
+                                config.renderer = option.first
+                                saveToken()
+                            }
+                        }
+                    },
                 )
             }
             Spacer(Modifier.height(9.dp))
@@ -1361,26 +1354,21 @@ private fun PclInstanceSetupPage(version: Version) {
                     if (config.driver.isNotBlank() && driverOptions.none { it.first == config.driver }) {
                         add(config.driver to "${config.driver}（未安装）")
                     }
+                    add(INSTANCE_IMPORT_DRIVER to "从文件导入驱动（AdrenoTools ZIP）…")
                 }
                 PclComboBox(
                     items = items,
                     selected = items.firstOrNull { it.first == config.driver } ?: items.first(),
                     label = { it?.second.orEmpty() },
                     modifier = Modifier.fillMaxWidth(),
-                    onSelect = { config.driver = it.first; saveToken() },
-                )
-            }
-            // AdrenoTools 自定义驱动（meta.json + libvulkan_freedreno.so）现在只能靠 APK 插件装，
-            // 这里直接吃 ZIP，导入到 files/vulkan_drivers 并补上 liblinkerhook.so。
-            Row(
-                modifier = Modifier.padding(start = 110.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                PclExtraTextButton(
-                    text = "从文件导入驱动",
-                    logo = PclIcons.addBox,
-                    logoScale = 0.9f,
-                    onClick = { driverFilePicker.launch(arrayOf("application/zip")) },
+                    onSelect = { option ->
+                        if (option.first == INSTANCE_IMPORT_DRIVER) {
+                            driverFilePicker.launch(arrayOf("application/zip"))
+                        } else {
+                            config.driver = option.first
+                            saveToken()
+                        }
+                    },
                 )
             }
             Spacer(Modifier.height(9.dp))
@@ -1437,6 +1425,11 @@ private fun PclInstanceSetupPage(version: Version) {
 }
 
 /** 版本设置页里的一行「标签 + 控件」：标签列固定宽（PCL 用 SharedSizeGroup 对齐两列）。 */
+/** 渲染器 / 驱动下拉里的「导入」伪选项（不会被写进实例配置）。 */
+private const val INSTANCE_IMPORT_RENDERER_FILE = "::import:renderer:file"
+private const val INSTANCE_IMPORT_RENDERER_DIR = "::import:renderer:dir"
+private const val INSTANCE_IMPORT_DRIVER = "::import:driver:zip"
+
 @Composable
 private fun PclSetupRow(
     label: String,
