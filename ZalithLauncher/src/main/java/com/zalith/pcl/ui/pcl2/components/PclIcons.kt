@@ -528,9 +528,15 @@ object PclIcons {
 
     /** `FormMain.xaml` → ShapeTitleLogo（PCL 三个字母的描边轮廓）。 */
     val titleLogo by lazy {
+        // 默认标题 Logo：描边字「ZPCL」。
+        // 原来只有 P / C / L 三段（沿 PCL 的原始描边 Logo），顶部一直显示 "PCL"；
+        // 这里在最左侧补一个 Z，其余三段位置不动，整串就读作 ZPCL。
         pclStrokeVector(
             "PclTitleLogo",
-            "M26,29 v-25 h6 a7,7 180 0 1 0,14 h-6 M62.5,6.5 a10,11.5 180 1 0 0,18 M71,2.5 v24.5 h13.5",
+            "M3,4 H19 L3,26 H19 " +
+                    "M26,29 v-25 h6 a7,7 180 0 1 0,14 h-6 " +
+                    "M62.5,6.5 a10,11.5 180 1 0 0,18 " +
+                    "M71,2.5 v24.5 h13.5",
             viewportWidth = 85f,
             viewportHeight = 29f,
             strokeWidth = 2.2f,
