@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 import com.android.build.api.variant.FilterConfiguration.FilterType.ABI
 import com.android.build.api.variant.impl.VariantOutputImpl
 import com.android.build.gradle.tasks.MergeSourceSetFolders
@@ -205,6 +207,8 @@ androidComponents {
                 afterEvaluate {
                     val task = tasks.named("merge${variantName}Assets").get() as MergeSourceSetFolders
                     task.inputs.property("lwjglArch", projectArch)
+                    // 新增/修改清单生成逻辑时改这个数字，强制重跑合并（否则任务 UP-TO-DATE 会跳过 doLast）
+                    task.inputs.property("componentManifestVersion", 1)
                     task.doLast {
                         val assetsDir = task.outputDir.get().asFile
                         val tag = "JREAssetsCleanup"
@@ -244,6 +248,16 @@ androidComponents {
                                 }
                             }
                         }
+                    }
+
+                    // 2.8.1 迁移把 `version` 文件换成了 `manifest.json` 的 SHA-1 清单，
+                    // 但生成清单的那段 Gradle 代码在合并时丢了 —— 仓库里从来没提交过这个文件。
+                    // 后果是组件安装第一步 `assets.open(".../manifest.json")` 直接
+                    // FileNotFoundException 崩溃（1.5.7 实测：app_runtime/lwjgl/3.3.3/manifest.json）。
+                    // 清单必须在**合并之后**生成：上面按 -Darch 删过非目标架构的文件，
+                    // 提前生成会列出 APK 里根本不存在的条目。
+                    task.doLast {
+                        writeComponentManifests(task.outputDir.get().asFile, logger)
                     }
                 }
 
@@ -375,4 +389,53 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)
+}
+
+/**
+ * 给「按清单安装」的组件补写 `manifest.json`（SHA-1 清单）。
+ *
+ * 与 `components/AssetManifest.kt` 的 `AssetManifest` 一一对应：
+ * `formatVersion` / `component` / `algorithm` / `files[path,size,sha1]`。
+ * 文件相对组件目录、`/` 分隔、按路径排序，保证同一份资源每次生成的内容一致。
+ *
+ * 只处理走 `UnpackSingleTask` 的组件：JRE 有自己的拆包流程，不需要清单。
+ */
+fun writeComponentManifests(assetsDir: File, logger: org.gradle.api.logging.Logger) {
+    val components = listOf(
+        "components/auth_libs",
+        "components/caciocavallo",
+        "components/caciocavallo17",
+        "components/launcher",
+        "app_runtime/lwjgl/3.3.3",
+        "app_runtime/lwjgl/3.4.1",
+        "runtimes/jna",
+    )
+    val digest = MessageDigest.getInstance("SHA-1")
+    components.forEach { component ->
+        val dir = File(assetsDir, component)
+        if (!dir.isDirectory) return@forEach
+        val payload = dir.walkTopDown()
+            .filter { it.isFile && it.name != "manifest.json" && it.name != "version" }
+            .map { it to it.relativeTo(dir).path.replace(File.separatorChar, '/') }
+            .sortedBy { it.second }
+            .toList()
+            .map { (file, path) ->
+                digest.reset()
+                file.inputStream().use { input ->
+                    val buffer = ByteArray(1 shl 16)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        digest.update(buffer, 0, read)
+                    }
+                }
+                val sha1 = digest.digest().joinToString("") { "%02x".format(it) }
+                """{"path":"$path","size":${file.length()},"sha1":"$sha1"}"""
+            }
+        if (payload.isEmpty()) return@forEach
+        val json = """{"formatVersion":1,"component":"$component","algorithm":"SHA-1","files":[${payload.joinToString(",")}]}"""
+        File(dir, "manifest.json").writeText(json)
+        check(File(dir, "manifest.json").isFile) { "组件清单写入失败：$component" }
+        logger.lifecycle("[ComponentManifest] $component: ${payload.size} 个文件")
+    }
 }
