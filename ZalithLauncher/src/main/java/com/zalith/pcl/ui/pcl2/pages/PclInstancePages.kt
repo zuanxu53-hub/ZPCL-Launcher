@@ -51,6 +51,8 @@ import com.zalith.pcl.R
 import com.zalith.pcl.coroutine.TaskSystem
 import com.zalith.pcl.game.control.ControlManager
 import com.zalith.pcl.game.plugin.driver.DriverPluginManager
+import com.zalith.pcl.game.plugin.driver.LocalDriverManager
+import com.zalith.pcl.game.renderer.local.LocalRendererManager
 import com.zalith.pcl.game.version.download.DownloadMode
 import com.zalith.pcl.game.version.download.MinecraftDownloader
 import com.zalith.pcl.game.version.installed.VersionLoginType
@@ -158,6 +160,7 @@ import com.zalith.pcl.ui.pcl2.components.PclEmptyState
 import com.zalith.pcl.ui.pcl2.components.PclHint
 import com.zalith.pcl.ui.pcl2.components.PclHintTheme
 import com.zalith.pcl.ui.pcl2.components.PclIcons
+import com.zalith.pcl.ui.pcl2.components.PclExtraTextButton
 import com.zalith.pcl.ui.pcl2.components.PclInputDialog
 import com.zalith.pcl.ui.pcl2.components.PclListItem
 import com.zalith.pcl.ui.pcl2.components.PclListItemButton
@@ -869,13 +872,13 @@ private fun PclInstanceSetupPage(version: Version) {
     //
     // 渲染器列表只是 `Renderers` 单例里的内存表（不碰磁盘），所以**同步**取：
     // 原来放在 IO 协程里，第一帧 `rendererOptions` 还是空表，下拉里就只剩「跟随全局设置」。
-    val rendererOptions = remember(version) { PclSettings.rendererOptions() }
+    val rendererOptions = remember(version, token) { PclSettings.rendererOptions() }
     // 驱动列表同样是内存表（`PluginLoader` 启动时把插件扫好），同步取即可。
     //
     // 版本设置的「驱动」以前是个自由文本框：要单独设置就得手打 `Driver` 的 id，
     // 而 id 是插件包名 / 内置标识，谁也记不住，实际等于「只能跟随全局」。
     // 这里取一次列表给下拉用，和「渲染器」那行保持同一种交互。
-    val driverOptions = remember(version) {
+    val driverOptions = remember(version, token) {
         runCatching { DriverPluginManager.getDriverList().map { it.id to it.name } }
             .getOrDefault(emptyList())
     }
@@ -913,6 +916,83 @@ private fun PclInstanceSetupPage(version: Version) {
     fun saveToken() {
         config.save()
         token++
+    }
+
+    // ---- 渲染器 / 驱动的「从文件导入」
+    //
+    // 内置渲染器列表是写死的（见 `Renderers.init`），自定义 libmobileglues.so 与
+    // AdrenoTools 驱动包都没有注入点。这里补两个入口：
+    // · 渲染器：.so / 含 .so 的 zip / 整个目录；
+    // · 驱动：AdrenoTools 格式 ZIP（meta.json + libvulkan_freedreno.so）。
+    // 导入成功后顺手把当前实例的选择切到新导入项，避免「导入了却还要再选一次」。
+    val scope = rememberCoroutineScope()
+    val rendererFilePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            LocalRendererManager.importFromUri(context, uri)
+                .onSuccess { renderer ->
+                    config.renderer = renderer.getUniqueIdentifier()
+                    saveToken()
+                    PclHintHost.push(
+                        "已导入渲染器「${renderer.getRendererName()}」，本实例已切换过去。",
+                        PclHintTheme.Green,
+                    )
+                }
+                .onFailure { error ->
+                    PclHintHost.push(
+                        "导入渲染器失败：${error.message ?: error.javaClass.simpleName}",
+                        PclHintTheme.Red,
+                    )
+                }
+        }
+    }
+    val rendererDirPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            LocalRendererManager.importFromTree(context, uri)
+                .onSuccess { renderer ->
+                    config.renderer = renderer.getUniqueIdentifier()
+                    saveToken()
+                    PclHintHost.push(
+                        "已导入渲染器「${renderer.getRendererName()}」，本实例已切换过去。",
+                        PclHintTheme.Green,
+                    )
+                }
+                .onFailure { error ->
+                    PclHintHost.push(
+                        "导入渲染器失败：${error.message ?: error.javaClass.simpleName}",
+                        PclHintTheme.Red,
+                    )
+                }
+        }
+    }
+    val driverFilePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            LocalDriverManager.install(context, uri)
+                .onSuccess { driver ->
+                    DriverPluginManager.refreshLocalDrivers()
+                    config.driver = driver.id
+                    saveToken()
+                    PclHintHost.push(
+                        "已导入驱动「${driver.name}」，本实例已切换过去。" +
+                                "启动时会用它替换内置 Turnip。",
+                        PclHintTheme.Green,
+                    )
+                }
+                .onFailure { error ->
+                    PclHintHost.push(
+                        "导入驱动失败：${error.message ?: error.javaClass.simpleName}",
+                        PclHintTheme.Red,
+                    )
+                }
+        }
     }
 
     PclContent {
@@ -1184,6 +1264,25 @@ private fun PclInstanceSetupPage(version: Version) {
                     onSelect = { config.renderer = it.first; saveToken() },
                 )
             }
+            // 内置渲染器列表是写死的，自定义 .so（如第三方编译的 libmobileglues.so）没有注入点。
+            // 这两个入口把文件导入到 files/local_renderers，导入后直接注册进渲染器表。
+            Row(
+                modifier = Modifier.padding(start = 110.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                PclExtraTextButton(
+                    text = "从文件导入渲染器",
+                    logo = PclIcons.addBox,
+                    logoScale = 0.9f,
+                    onClick = { rendererFilePicker.launch(arrayOf("*/*")) },
+                )
+                PclExtraTextButton(
+                    text = "导入渲染器目录",
+                    logo = PclIcons.fileCopy,
+                    logoScale = 0.9f,
+                    onClick = { rendererDirPicker.launch(null) },
+                )
+            }
             Spacer(Modifier.height(9.dp))
             PclSetupRow("图形 API") {
                 // 标签统一走 `uiLabel`。原来这里用的是 `displayName`，
@@ -1269,6 +1368,19 @@ private fun PclInstanceSetupPage(version: Version) {
                     label = { it?.second.orEmpty() },
                     modifier = Modifier.fillMaxWidth(),
                     onSelect = { config.driver = it.first; saveToken() },
+                )
+            }
+            // AdrenoTools 自定义驱动（meta.json + libvulkan_freedreno.so）现在只能靠 APK 插件装，
+            // 这里直接吃 ZIP，导入到 files/vulkan_drivers 并补上 liblinkerhook.so。
+            Row(
+                modifier = Modifier.padding(start = 110.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                PclExtraTextButton(
+                    text = "从文件导入驱动",
+                    logo = PclIcons.addBox,
+                    logoScale = 0.9f,
+                    onClick = { driverFilePicker.launch(arrayOf("application/zip")) },
                 )
             }
             Spacer(Modifier.height(9.dp))

@@ -67,6 +67,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.materialkolor.PaletteStyle
 import com.zalith.pcl.game.download.assets.platform.Platform
 import com.zalith.pcl.game.plugin.driver.DriverPluginManager
+import com.zalith.pcl.game.plugin.driver.LocalDriverManager
+import com.zalith.pcl.game.renderer.local.LocalRendererManager
 import com.zalith.pcl.game.plugin.renderer_v2.RendererV2Data
 import com.zalith.pcl.game.renderer.RendererGpuCompat
 import com.zalith.pcl.game.renderer.Renderers
@@ -120,6 +122,7 @@ import com.zalith.pcl.ui.pcl2.theme.PclDimens
 import com.zalith.pcl.ui.pcl2.theme.pclPalette
 import com.zalith.pcl.utils.animation.TransitionAnimationType
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -324,7 +327,9 @@ fun PclSetupLaunchPage() {
 private fun PclRenderingCard() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val rendererOptions = remember { PclSettings.rendererOptions() }
+    // 导入渲染器 / 驱动后重建列表（内置列表是内存表，导入会往里追加）
+    var importToken by remember { mutableStateOf(0) }
+    val rendererOptions = remember(importToken) { PclSettings.rendererOptions() }
     // 默认渲染器 = `Renderers` 列表第一个，也就是「没选过」时真正生效的那个。
     // 以前这里有一项叫「自动选择」（存空串），名字听着像「按设备挑」，
     // 实际只是回落到列表第一个；真正的按能力挑选是启动时另一处逻辑干的，
@@ -342,7 +347,7 @@ private fun PclRenderingCard() {
     val rendererNames = rendererOptions.toMap()
     val selectedRendererId = AllSettings.renderer.state.ifEmpty { defaultRendererId }
 
-    val driverOptions = remember {
+    val driverOptions = remember(importToken) {
         runCatching { DriverPluginManager.getDriverList().map { it.id to it.name } }
             .getOrDefault(emptyList())
     }
@@ -373,6 +378,76 @@ private fun PclRenderingCard() {
         }.getOrNull()
     }
     var showRendererConfig by remember { mutableStateOf(false) }
+
+    // 从文件导入：渲染器（.so / zip / 目录）与 AdrenoTools 驱动（zip）。
+    // 导入成功后写全局设置并刷新列表，省得用户再点一次下拉。
+    val rendererFilePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            LocalRendererManager.importFromUri(context, uri)
+                .onSuccess { renderer ->
+                    AllSettings.renderer.save(renderer.getUniqueIdentifier())
+                    importToken++
+                    PclHintHost.push(
+                        "已导入渲染器「${renderer.getRendererName()}」并设为全局渲染器。",
+                        PclHintTheme.Green,
+                    )
+                }
+                .onFailure { error ->
+                    PclHintHost.push(
+                        "导入渲染器失败：${error.message ?: error.javaClass.simpleName}",
+                        PclHintTheme.Red,
+                    )
+                }
+        }
+    }
+    val rendererDirPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            LocalRendererManager.importFromTree(context, uri)
+                .onSuccess { renderer ->
+                    AllSettings.renderer.save(renderer.getUniqueIdentifier())
+                    importToken++
+                    PclHintHost.push(
+                        "已导入渲染器「${renderer.getRendererName()}」并设为全局渲染器。",
+                        PclHintTheme.Green,
+                    )
+                }
+                .onFailure { error ->
+                    PclHintHost.push(
+                        "导入渲染器失败：${error.message ?: error.javaClass.simpleName}",
+                        PclHintTheme.Red,
+                    )
+                }
+        }
+    }
+    val driverFilePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            LocalDriverManager.install(context, uri)
+                .onSuccess { driver ->
+                    DriverPluginManager.refreshLocalDrivers()
+                    AllSettings.vulkanDriver.save(driver.id)
+                    importToken++
+                    PclHintHost.push(
+                        "已导入驱动「${driver.name}」并设为全局驱动。",
+                        PclHintTheme.Green,
+                    )
+                }
+                .onFailure { error ->
+                    PclHintHost.push(
+                        "导入驱动失败：${error.message ?: error.javaClass.simpleName}",
+                        PclHintTheme.Red,
+                    )
+                }
+        }
+    }
 
     PclCard( modifier = Modifier.fillMaxWidth(),title = "渲染器") {
         Column {
@@ -410,6 +485,24 @@ private fun PclRenderingCard() {
                     }
                 }
             }
+            // 自定义渲染器（第三方 / 自编译 .so）导入入口
+            Row(
+                modifier = Modifier.padding(start = 110.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                PclExtraTextButton(
+                    text = "从文件导入渲染器",
+                    logo = PclIcons.addBox,
+                    logoScale = 0.9f,
+                    onClick = { rendererFilePicker.launch(arrayOf("*/*")) },
+                )
+                PclExtraTextButton(
+                    text = "导入渲染器目录",
+                    logo = PclIcons.fileCopy,
+                    logoScale = 0.9f,
+                    onClick = { rendererDirPicker.launch(null) },
+                )
+            }
             SettingCombo(
                 label = "Vulkan 驱动",
                 items = driverIds,
@@ -417,6 +510,18 @@ private fun PclRenderingCard() {
                 labelOf = { driverNames[it] ?: it },
                 onSelect = { AllSettings.vulkanDriver.save(it) },
             )
+            // AdrenoTools 格式驱动包（meta.json + libvulkan_freedreno.so）导入入口
+            Row(
+                modifier = Modifier.padding(start = 110.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                PclExtraTextButton(
+                    text = "从文件导入驱动",
+                    logo = PclIcons.addBox,
+                    logoScale = 0.9f,
+                    onClick = { driverFilePicker.launch(arrayOf("application/zip")) },
+                )
+            }
             // 图形 API 的标签与可选列表统一来自 `uiLabel` / `GRAPHICS_API_CHOICES`：
             // 原来这里手写一套 when、实例设置页又用 displayName 兜一套，
             // 结果就是那个页面里出现两个一模一样的「OpenGL」。

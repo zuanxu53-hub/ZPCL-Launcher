@@ -27,6 +27,7 @@
 
 package com.zalith.pcl.game.renderer
 
+import com.zalith.pcl.game.renderer.local.LocalRendererManager
 import com.zalith.pcl.game.renderer.renderers.FreedrenoRenderer
 import com.zalith.pcl.game.renderer.renderers.GL4ESRenderer
 import com.zalith.pcl.game.renderer.renderers.KopperZinkRenderer
@@ -68,6 +69,11 @@ object Renderers {
             FreedrenoRenderer,
             PanfrostRenderer
         )
+
+        // 用户从文件导入的渲染器（`files/local_renderers/*`）。
+        // 放在内置渲染器之后，保证「默认渲染器」仍然是内置的第一个；
+        // 目录尚未初始化或读取失败时静默跳过，不影响启动。
+        runCatching { LocalRendererManager.registerAll() }
     }
 
     /**
@@ -106,6 +112,18 @@ object Renderers {
             Logger.info(TAG, "Renderer loaded: ${renderer.getRendererName()} (${renderer.getRendererId()} - ${renderer.getUniqueIdentifier()})")
             true
         }
+    }
+
+    /**
+     * 注销一个渲染器（目前只用于删除用户导入的本地渲染器）。
+     * 若注销的正是当前渲染器，同步清空当前选择，下次 [setCurrentRenderer] 会重新回落。
+     */
+    fun removeRenderer(uniqueIdentifier: String): Boolean {
+        val removed = renderers.removeAll { it.getUniqueIdentifier() == uniqueIdentifier }
+        if (removed && currentRenderer?.getUniqueIdentifier() == uniqueIdentifier) {
+            currentRenderer = null
+        }
+        return removed
     }
 
     /**

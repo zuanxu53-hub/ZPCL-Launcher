@@ -18,6 +18,11 @@
 
 package com.zalith.pcl.ui.screens.content.settings
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.launch
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -38,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +56,8 @@ import com.zalith.pcl.R
 import com.zalith.pcl.game.plugin.Plugin
 import com.zalith.pcl.game.plugin.driver.Driver
 import com.zalith.pcl.game.plugin.driver.DriverPluginManager
+import com.zalith.pcl.game.plugin.driver.LocalDriverManager
+import com.zalith.pcl.game.renderer.local.LocalRendererManager
 import com.zalith.pcl.game.renderer.ConfigurableRenderer
 import com.zalith.pcl.game.renderer.RendererInterface
 import com.zalith.pcl.game.renderer.Renderers
@@ -115,6 +123,58 @@ fun RendererSettingsScreen(
                         Renderers.getRenderers()
                             .find { it.getUniqueIdentifier() == currentRendererId }
                     }
+                    // 本地导入入口：自定义渲染器（.so / zip / 目录）与 AdrenoTools 驱动包
+                    val importContext = LocalContext.current
+                    val importScope = rememberCoroutineScope()
+                    fun toast(text: String) {
+                        Toast.makeText(importContext, text, Toast.LENGTH_SHORT).show()
+                    }
+                    val rendererImporter = rememberLauncherForActivityResult(
+                        ActivityResultContracts.OpenDocument()
+                    ) { uri ->
+                        if (uri == null) return@rememberLauncherForActivityResult
+                        importScope.launch {
+                            LocalRendererManager.importFromUri(importContext, uri)
+                                .onSuccess { renderer ->
+                                    AllSettings.renderer.save(renderer.getUniqueIdentifier())
+                                    toast("已导入渲染器：${renderer.getRendererName()}")
+                                }
+                                .onFailure { error ->
+                                    toast("导入渲染器失败：${error.message ?: error.javaClass.simpleName}")
+                                }
+                        }
+                    }
+                    val rendererDirImporter = rememberLauncherForActivityResult(
+                        ActivityResultContracts.OpenDocumentTree()
+                    ) { uri ->
+                        if (uri == null) return@rememberLauncherForActivityResult
+                        importScope.launch {
+                            LocalRendererManager.importFromTree(importContext, uri)
+                                .onSuccess { renderer ->
+                                    AllSettings.renderer.save(renderer.getUniqueIdentifier())
+                                    toast("已导入渲染器：${renderer.getRendererName()}")
+                                }
+                                .onFailure { error ->
+                                    toast("导入渲染器失败：${error.message ?: error.javaClass.simpleName}")
+                                }
+                        }
+                    }
+                    val driverImporter = rememberLauncherForActivityResult(
+                        ActivityResultContracts.OpenDocument()
+                    ) { uri ->
+                        if (uri == null) return@rememberLauncherForActivityResult
+                        importScope.launch {
+                            LocalDriverManager.install(importContext, uri)
+                                .onSuccess { driver ->
+                                    DriverPluginManager.refreshLocalDrivers()
+                                    AllSettings.vulkanDriver.save(driver.id)
+                                    toast("已导入驱动：${driver.name}")
+                                }
+                                .onFailure { error ->
+                                    toast("导入驱动失败：${error.message ?: error.javaClass.simpleName}")
+                                }
+                        }
+                    }
                     val configurableRenderer = remember(currentRenderer) {
                         (currentRenderer as? ConfigurableRenderer)
                             ?.takeIf { it.configSpec.entries.isNotEmpty() }
@@ -143,6 +203,23 @@ fun RendererSettingsScreen(
                                         contentDescription = stringResource(R.string.settings_renderer_config_title)
                                     )
                                 }
+                            }
+                            // 从文件导入渲染器（长按也可以导入整个目录）
+                            IconButton(
+                                onClick = { rendererImporter.launch(arrayOf("*/*")) }
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_add_box_filled),
+                                    contentDescription = "从文件导入渲染器"
+                                )
+                            }
+                            IconButton(
+                                onClick = { rendererDirImporter.launch(null) }
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_folder_filled),
+                                    contentDescription = "导入渲染器目录"
+                                )
                             }
                             IconButton(
                                 onClick = {
@@ -206,6 +283,15 @@ fun RendererSettingsScreen(
                             DriverSummaryLayout(it)
                         },
                         trailingIcon = {
+                            // 从文件导入 AdrenoTools 驱动包
+                            IconButton(
+                                onClick = { driverImporter.launch(arrayOf("application/zip")) }
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_add_box_filled),
+                                    contentDescription = "从文件导入驱动"
+                                )
+                            }
                             IconButton(
                                 onClick = {
                                     eventViewModel.sendDLPlugin(

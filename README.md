@@ -7,7 +7,7 @@ ZPCL Launcher 是面向 Android 设备的 Minecraft: Java Edition 启动器。
 [Plain Craft Launcher 2](https://github.com/Hex-Dragon/PCL2)（下称 PCL2）的版式与交互重新实现，
 使用 Jetpack Compose 编写。
 
-> 当前版本：**1.5.6（versionCode 200089）**，对应上游 Zalith Launcher 2 **2.8.1**。
+> 当前版本：**1.5.7（versionCode 200110）**，对应上游 Zalith Launcher 2 **2.8.1**。
 > 本项目为 Zalith Launcher 2 的非官方修改版，与上游官方无隶属关系，亦未获其背书。
 > 名称与标识的处理、修改范围、问题反馈渠道见 [NOTICE.md](NOTICE.md)。
 

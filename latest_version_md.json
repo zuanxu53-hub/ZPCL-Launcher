@@ -1,7 +1,7 @@
 {
-  "code": 200109,
-  "version": "1.5.6",
-  "created_at": "2026-12-05T09:42:00Z",
+  "code": 200110,
+  "version": "1.5.7",
+  "created_at": "2026-12-05T10:05:00Z",
   "default_cloud_drive": {
     "language": "NULL",
     "link": "https://zpcl.fun",
@@ -22,16 +22,16 @@
   "files": [],
   "default_body": {
     "language": "NULL",
-    "markdown": "这是 **ZPCL Launcher** 的 1.5.6 版本。\n\n- 版本号：1.5.6（versionCode 200109）\n- 覆盖安装即可升级，包名未变\n\n### 本版改动\n\n**改进**\n\n- 模组兼容检测：实例的模组页会读取每个模组声明的游戏版本，与当前实例不兼容的模组标红提醒；筛选栏新增「不兼容」，可以只看有问题的模组\n- 游戏内输入：调整触摸与鼠标的处理顺序，连续拖动视角、快速点击时输入更跟手\n- 游戏画面：切换前后台、调整窗口尺寸时不再出现黑屏或画面卡住，恢复前台后画面正常刷新\n\n**修复**\n\n- 部分设备从游戏返回启动器后，再次进入游戏画面一直不刷新\n\n官网：https://zpcl.fun\n"
+    "markdown": "这是 **ZPCL Launcher** 的 1.5.7 版本。\n\n- 版本号：1.5.7（versionCode 200110）\n- 覆盖安装即可升级，包名未变\n\n### 本版改动\n\n**新增**\n\n- 渲染器「从文件导入」：版本设置的渲染器下拉下方、全局渲染设置里都能直接选 `.so`、包含 `.so` 的 `.zip`，或整个目录。导入后立即出现在渲染器列表里。\n- Vulkan 驱动「从文件导入」：支持 AdrenoTools 格式的驱动包（`meta.json` + `libvulkan_freedreno.so`）。内置 Turnip 不认的新 GPU（例如 Adreno 710）可以换成自己带的驱动。\n- 原生「视频设置」页的渲染器卡片与驱动卡片也补上了导入按钮。\n\n**修复**\n\n- 部分设备从游戏返回启动器后，再次进入游戏画面一直不刷新\n\n官网：https://zpcl.fun\n"
   },
   "bodies": [
     {
       "language": "zh",
-      "markdown": "这是 **ZPCL Launcher** 的 1.5.6 版本。\n\n- 版本号：1.5.6（versionCode 200109）\n- 覆盖安装即可升级，包名未变\n\n### 本版改动\n\n**改进**\n\n- 模组兼容检测：实例的模组页会读取每个模组声明的游戏版本，与当前实例不兼容的模组标红提醒；筛选栏新增「不兼容」，可以只看有问题的模组\n- 游戏内输入：调整触摸与鼠标的处理顺序，连续拖动视角、快速点击时输入更跟手\n- 游戏画面：切换前后台、调整窗口尺寸时不再出现黑屏或画面卡住，恢复前台后画面正常刷新\n\n**修复**\n\n- 部分设备从游戏返回启动器后，再次进入游戏画面一直不刷新\n\n官网：https://zpcl.fun\n"
+      "markdown": "这是 **ZPCL Launcher** 的 1.5.7 版本。\n\n- 版本号：1.5.7（versionCode 200110）\n- 覆盖安装即可升级，包名未变\n\n### 本版改动\n\n**新增**\n\n- 渲染器「从文件导入」：版本设置的渲染器下拉下方、全局渲染设置里都能直接选 `.so`、包含 `.so` 的 `.zip`，或整个目录。导入后立即出现在渲染器列表里。\n- Vulkan 驱动「从文件导入」：支持 AdrenoTools 格式的驱动包（`meta.json` + `libvulkan_freedreno.so`）。内置 Turnip 不认的新 GPU（例如 Adreno 710）可以换成自己带的驱动。\n- 原生「视频设置」页的渲染器卡片与驱动卡片也补上了导入按钮。\n\n**修复**\n\n- 部分设备从游戏返回启动器后，再次进入游戏画面一直不刷新\n\n官网：https://zpcl.fun\n"
     },
     {
       "language": "en",
-      "markdown": "This is **ZPCL Launcher** 1.5.6.\n\n- Version: 1.5.6 (versionCode 200109)\n- Installs over the previous build; the package name is unchanged\n\n### Changes\n\n**Improvements**\n\n- Mod compatibility check: the instance mod page reads the game version each mod declares and flags mods that do not match the current instance; a new \"Incompatible\" filter shows only those mods\n- In-game input: touch and mouse handling is reordered, so continuous camera dragging and rapid tapping feel more responsive\n- Game rendering: switching between foreground and background or resizing the window no longer leaves a black or frozen frame, and the picture refreshes correctly after returning\n\n**Fixes**\n\n- On some devices the game picture stopped refreshing after returning to the launcher and entering the game again\n\nOfficial site: https://zpcl.fun\n"
+      "markdown": "This is **ZPCL Launcher** 1.5.7.\n\n- Version: 1.5.7 (versionCode 200110)\n- Installs over the previous build; the package name is unchanged\n\n### Changes\n\n**New**\n\n- Renderer import: below the renderer dropdown in version settings and in the global rendering settings you can now pick a `.so`, a `.zip` containing a `.so`, or a whole directory. The imported renderer shows up in the renderer list right away.\n- Vulkan driver import: AdrenoTools driver packages (`meta.json` + `libvulkan_freedreno.so`) are supported. GPUs the built-in Turnip does not know (such as Adreno 710) can use a driver you supply.\n- The renderer and driver cards in the native Video Settings page also gained import buttons.\n\n**Fixes**\n\n- On some devices the game picture stopped refreshing after returning to the launcher and entering the game again\n\nOfficial site: https://zpcl.fun\n"
     }
   ]
 }

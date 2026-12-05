@@ -36,7 +36,17 @@ object DriverPluginManager: ApkPluginManager() {
     fun getDriverList(): List<Driver> = driverList.toList()
 
     fun getDriver(driverId: String): Driver =
-        driverList.find { it.id == driverId } ?: driverList[0]
+        driverList.find { it.id == driverId } ?: driverList.firstOrNull()
+        ?: error("没有任何可用的 Vulkan 驱动")
+
+    /**
+     * 重新扫描本地导入的 AdrenoTools 驱动。
+     * 内置 Turnip 与 APK 插件驱动不受影响，只替换 `local:` 前缀的那批。
+     */
+    fun refreshLocalDrivers() {
+        driverList.removeAll { it.id.startsWith(LocalDriverManager.ID_PREFIX) }
+        driverList.addAll(LocalDriverManager.list())
+    }
 
     /**
      * 初始化驱动器
@@ -54,6 +64,8 @@ object DriverPluginManager: ApkPluginManager() {
                 isLauncher = true
             )
         )
+        // 用户从 AdrenoTools ZIP 导入的驱动（files/vulkan_drivers/*）
+        runCatching { driverList.addAll(LocalDriverManager.list()) }
     }
 
     /**

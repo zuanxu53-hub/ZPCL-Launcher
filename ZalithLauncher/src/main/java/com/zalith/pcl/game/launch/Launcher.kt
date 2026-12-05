@@ -48,6 +48,7 @@ import com.zalith.pcl.game.path.getGameHome
 import com.zalith.pcl.game.plugin.ffmpeg.FFmpegPluginManager
 import com.zalith.pcl.game.plugin.natives.NativePluginManager
 import com.zalith.pcl.game.plugin.renderer.RendererPluginManager
+import com.zalith.pcl.game.renderer.local.LocalRendererManager
 import com.zalith.pcl.path.LibPath
 import com.zalith.pcl.path.PathManager
 import com.zalith.pcl.setting.AllSettings
@@ -406,6 +407,8 @@ abstract class Launcher(
         val paths = buildList {
             FFmpegPluginManager.takeIf { it.isAvailable }?.libraryPath?.let { add(it) }
             RendererPluginManager.selectedRendererPlugin?.path?.let { add(it) }
+            // 用户导入的本地渲染器：库在应用私有目录，必须显式加进搜索路径
+            LocalRendererManager.activeLibraryDir()?.let { add(it) }
             addAll(NativePluginManager.getPaths())
             add("$runtimeHome$javaLibDir/jli")
             if (runtime.isJDK8) {
@@ -435,6 +438,7 @@ abstract class Launcher(
             "/vendor/$libDirName/hw",
             "/system_ext/$libDirName",
             RendererPluginManager.selectedRendererPlugin?.path,
+            LocalRendererManager.activeLibraryDir(),
             PathManager.DIR_RUNTIME_MOD?.absolutePath,
             PathManager.DIR_NATIVE_LIB
         )
