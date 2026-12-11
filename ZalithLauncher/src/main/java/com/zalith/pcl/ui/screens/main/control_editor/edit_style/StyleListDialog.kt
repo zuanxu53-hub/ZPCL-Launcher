@@ -19,6 +19,8 @@
 package com.zalith.pcl.ui.screens.main.control_editor.edit_style
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,14 +39,12 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
@@ -54,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -66,6 +67,12 @@ import com.zalith.pcl.setting.enums.isLauncherInDarkTheme
 import com.zalith.pcl.ui.components.MarqueeText
 import com.zalith.pcl.ui.components.fadeEdge
 import com.zalith.pcl.ui.components.rememberDialogMaxHeight
+import com.zalith.pcl.ui.pcl2.components.PclButton
+import com.zalith.pcl.ui.pcl2.components.PclColorState
+import com.zalith.pcl.ui.pcl2.theme.PclDimens
+import com.zalith.pcl.ui.pcl2.theme.PclTextStyle
+import com.zalith.pcl.ui.pcl2.theme.pclHairline
+import com.zalith.pcl.ui.pcl2.theme.pclPalette
 import com.zalith.pcl.ui.screens.main.control_editor.InfoLayoutItem
 import com.zalith.pcl.ui.screens.main.control_editor.InfoLayoutTextItem
 import com.zalith.pcl.ui.screens.main.control_editor.orUnspecified
@@ -91,6 +98,10 @@ fun StyleListDialog(
             usePlatformDefaultWidth = false
         )
     ) {
+        // 编辑器里其它弹窗都走 PCL 的蓝白卡片；这里之前是 Material `Surface` +
+        // `extraLarge` 圆角 + Material 按钮，混在中间就像一个别的应用的对话框。
+        // 外壳与按钮整体换成 PCL 那套，列表与菜单逻辑保持不动。
+        val p = pclPalette
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth(0.6f)
@@ -98,23 +109,23 @@ fun StyleListDialog(
                 .fillMaxHeight(),
             contentAlignment = Alignment.Center
         ) {
-            Surface(
+            Box(
                 modifier = Modifier
                     .padding(all = 3.dp)
                     .heightIn(max = (maxHeight - 6.dp).coerceAtMost(rememberDialogMaxHeight()))
-                    .wrapContentHeight(),
-                shadowElevation = 3.dp,
-                color = cardColor(false),
-                contentColor = onCardColor(),
-                shape = MaterialTheme.shapes.extraLarge
+                    .wrapContentHeight()
+                    .clip(RoundedCornerShape(PclDimens.msgCorner))
+                    .background(p.color8)
+                    .border(pclHairline(), p.color6, RoundedCornerShape(PclDimens.msgCorner))
+                    .padding(all = 16.dp),
             ) {
                 Column(
-                    modifier = Modifier.padding(all = 16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    MarqueeText(
+                    Text(
                         text = stringResource(R.string.control_editor_edit_style_config),
-                        style = MaterialTheme.typography.titleMedium
+                        style = PclTextStyle.cardTitle(p)
                     )
 
                     val itemModifier = Modifier.padding(horizontal = 2.dp)
@@ -160,26 +171,22 @@ fun StyleListDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         //样式收藏柜入口
-                        FilledTonalButton(
+                        PclButton(
+                            text = stringResource(R.string.control_editor_style_cabinet),
                             onClick = onOpenCabinet
-                        ) {
-                            MarqueeText(text = stringResource(R.string.control_editor_style_cabinet))
-                        }
+                        )
 
                         Row(horizontalArrangement = Arrangement.End) {
-                            FilledTonalButton(
-                                modifier = Modifier.weight(1f, fill = false),
+                            PclButton(
+                                text = stringResource(R.string.control_manage_create_new),
                                 onClick = onCreate
-                            ) {
-                                MarqueeText(text = stringResource(R.string.control_manage_create_new))
-                            }
+                            )
                             Spacer(Modifier.width(16.dp))
-                            Button(
-                                modifier = Modifier.weight(1f, fill = false),
+                            PclButton(
+                                text = stringResource(R.string.generic_close),
+                                colorState = PclColorState.Highlight,
                                 onClick = onClose
-                            ) {
-                                MarqueeText(text = stringResource(R.string.generic_close))
-                            }
+                            )
                         }
                     }
                 }

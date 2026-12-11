@@ -190,6 +190,8 @@ sealed interface PclPluginBlock {
         val groups: List<String>,
         val groupIcons: Map<String, String>,
         val options: List<Pair<String, String>>,
+        /** 条目 `icon` 字段是否为 https 封面 URL；关掉时完全沿用旧行为（只画分组图标）。 */
+        val iconUrls: Boolean = false,
     ) : PclPluginBlock
 }
 
@@ -328,6 +330,8 @@ private data class BlockJson(
     @SerializedName("ordered") val ordered: Boolean? = null,
     @SerializedName("current") val current: Int? = null,
     @SerializedName("secret") val secret: Boolean? = null,
+    /** `version_collection` 专用：为 true 时读条目里的 `icon`（https 封面地址）。 */
+    @SerializedName("icon") val icon: Boolean? = null,
 )
 
 /**
@@ -568,6 +572,7 @@ private fun BlockJson.toBlock(): PclPluginBlock? = when (type?.trim()?.lowercase
                 val label = option.label?.trim()?.takeIf { it.isNotEmpty() } ?: value
                 value to label
             },
+            iconUrls = icon == true,
         )
     }
     else -> null

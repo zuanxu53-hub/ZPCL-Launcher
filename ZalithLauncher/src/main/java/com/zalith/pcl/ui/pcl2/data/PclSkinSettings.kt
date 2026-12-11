@@ -80,8 +80,18 @@ object PclSkinSettings {
     private const val KEY_UI_SCALE = "pcl2.ui.scale"
     private const val KEY_HOME_PANEL_RIGHT = "pcl2.ui.homePanelRight"
 
-    /** 「界面缩放」的自动档：固定 75%（见 [resolveScale]）。 */
+    /** 「界面缩放」的自动档：按窗口尺寸自适应（见 [resolveScale]）。 */
     const val UI_SCALE_AUTO = -1
+
+    /** PCL 界面的设计尺寸（dp），自动档据此判断窗口能不能装下。 */
+    const val UI_SCALE_DESIGN_WIDTH = 850f
+    const val UI_SCALE_DESIGN_HEIGHT = 500f
+
+    /** 自动档的下限：再小就看不清字了。 */
+    const val UI_SCALE_MIN = 0.5f
+
+    /** 自动档的上限：超过 100% 界面会溢出，所以自动档最多到 1.0。 */
+    const val UI_SCALE_MAX_AUTO = 1.0f
 
     /** 历史上自动档曾按窗口尺寸放大，上限 1.25；现在固定 75%，这个常量只为兼容旧存档保留。 */
     const val UI_SCALE_MAX = 1.25f
@@ -212,12 +222,18 @@ object PclSkinSettings {
     /**
      * 实际生效的缩放系数。
      *
-     * 「自动」固定按 75% 显示：不同机型不再按窗口尺寸算出大小不一的界面，
-     * 75% 下控件与字号都还能看清，同时能在一屏里放下更多内容。
+     * 「自动」按窗口 dp 尺寸自适应，不再固定 75%：
+     * PCL 原版界面是按 850×500 的设计尺寸画的，窗口比它小的时候界面会溢出、
+     * 比它大的时候又显得空。所以取「窗口放得下设计尺寸」的比例，并夹在
+     * 50%–100% 之间 —— 低分辨率设备（或系统显示缩放偏大时）不会再把界面
+     * 放大到溢出屏幕，高分辨率设备也不会被强行缩到 75% 那么小。
      */
     fun resolveScale(windowWidthDp: Float, windowHeightDp: Float): Float {
         if (uiScale != UI_SCALE_AUTO) return uiScale / 100f
-        return 0.75f
+        if (windowWidthDp <= 0f || windowHeightDp <= 0f) return 0.75f
+        // 同时看宽高，取更紧张的那一边，保证两个方向都装得下。
+        val fit = minOf(windowWidthDp / UI_SCALE_DESIGN_WIDTH, windowHeightDp / UI_SCALE_DESIGN_HEIGHT)
+        return fit.coerceIn(UI_SCALE_MIN, UI_SCALE_MAX_AUTO)
     }
 
     fun load(context: Context) {

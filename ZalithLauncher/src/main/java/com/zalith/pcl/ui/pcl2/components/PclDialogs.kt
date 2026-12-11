@@ -913,6 +913,53 @@ fun PclThreeOkDialog(
 }
 
 /**
+ * 三选弹窗：两个自定义业务按钮 + 取消。
+ *
+ * 供控件编辑器之类需要「覆盖 / 独立 / 取消」这类三岔选择的地方使用，
+ * 免得每处都自己拼 Material `Surface`，弹窗风格就跟 PCL 那套对不上了。
+ * 按钮顺序按 PCL 习惯：**主要动作靠右**（与 [PclActionDialog] 一致）。
+ */
+@Composable
+fun PclThreeChoiceDialog(
+    title: String,
+    content: String,
+    firstText: String,
+    onFirst: () -> Unit,
+    secondText: String,
+    onSecond: () -> Unit,
+    cancelText: String = MSG_BTN_CANCEL,
+    onCancel: () -> Unit,
+) {
+    PclDialogContainer(onDismiss = onCancel) { requestClose ->
+        PclMsgFrame(
+            title = title,
+            buttons = {
+                PclMsgButton(text = cancelText) { requestClose() }
+                PclMsgButton(text = secondText) {
+                    onSecond()
+                    requestClose()
+                }
+                PclMsgButton(text = firstText, colorState = PclColorState.Highlight) {
+                    onFirst()
+                    requestClose()
+                }
+            },
+        ) {
+            PclMsgBody(
+                text = content,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = PclDimens.msgBodyStart,
+                        end = PclDimens.msgBodyEnd,
+                        bottom = PclDimens.msgBodyBottomTight,
+                    ),
+            )
+        }
+    }
+}
+
+/**
  * 单按钮的提示弹窗。源码里 Button2 为空时会被 `Visibility.Collapsed` 收起，
  * 且 `MyMsgText.xaml.vb:36` 只在「存在第二个按钮」时才把 Button1 变 Highlight，
  * 所以单按钮时应当保持 Normal 配色。

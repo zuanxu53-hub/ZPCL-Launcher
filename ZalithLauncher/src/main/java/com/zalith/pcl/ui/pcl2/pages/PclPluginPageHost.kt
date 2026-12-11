@@ -36,6 +36,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -634,6 +635,8 @@ private data class PluginVersionItem(
     val subtitle: String,
     val group: String,
     val latest: Boolean,
+    /** 条目封面（https）。仅在 `version_collection` 声明 `"icon": true` 时读取。 */
+    val icon: String = "",
 )
 
 private data class PluginDownloadItem(val title: String, val url: String, val password: String)
@@ -695,6 +698,9 @@ private fun PclPluginVersionCollection(block: PclPluginBlock.VersionCollection, 
                     subtitle = item.optString("subtitle"),
                     group = item.optString("group"),
                     latest = item.optBoolean("latest"),
+                    icon = if (block.iconUrls) {
+                        item.optString("icon").trim().takeIf { it.startsWith("https://") }.orEmpty()
+                    } else "",
                 )
             }
         }.onSuccess { items = it }
@@ -888,15 +894,28 @@ private fun PclPluginVersionGroup(
             PclListItem(
                 title = item.title,
                 info = item.subtitle.takeIf { it.isNotBlank() },
-                logoContent = logoRes?.let { res ->
-                    {
-                        Image(
-                            painter = painterResource(res),
-                            contentDescription = null,
-                            contentScale = ContentScale.FillBounds,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                logoContent = when {
+                    item.icon.isNotBlank() -> {
+                        {
+                            AsyncImage(
+                                model = item.icon,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     }
+                    logoRes != null -> {
+                        {
+                            Image(
+                                painter = painterResource(logoRes),
+                                contentDescription = null,
+                                contentScale = ContentScale.FillBounds,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
+                    else -> null
                 },
                 type = PclListItemType.Clickable,
                 height = 42.dp,

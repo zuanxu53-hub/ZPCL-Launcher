@@ -18,36 +18,18 @@
 
 package com.zalith.pcl.ui.screens.main.control_editor.style_cabinet
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.zalith.pcl.R
-import com.zalith.pcl.ui.components.ButtonPosition
-import com.zalith.pcl.ui.components.MarqueeText
-import com.zalith.pcl.ui.components.PositionButton
-import com.zalith.pcl.ui.components.PositionFilledTonalButton
-import com.zalith.pcl.ui.components.rememberDialogMaxHeight
-import com.zalith.pcl.ui.theme.cardColor
-import com.zalith.pcl.ui.theme.onCardColor
+import com.zalith.pcl.ui.pcl2.components.PclThreeChoiceDialog
 
 /**
  * 样式操作遇到同 uuid 冲突时的三选对话框
+ *
+ * 走 PCL 弹窗外壳（[PclThreeChoiceDialog]），不再用 M3 `Surface` + Material 按钮：
+ * 编辑器里其它弹窗都是 PCL 那套，这里原本是唯一的 Material 风格，
+ * 圆角、阴影、按钮形状都跟旁边对不上。
+ *
  * @param title 标题
  * @param message 正文
  * @param primaryText 第一个选项（主按钮）的文本
@@ -66,73 +48,14 @@ fun StyleConflictDialog(
     onSecondary: () -> Unit,
     onCancel: () -> Unit
 ) {
-    Dialog(onDismissRequest = onCancel) {
-        val dialogMxHeight = rememberDialogMaxHeight()
-        BoxWithConstraints(
-            modifier = Modifier
-                .heightIn(max = dialogMxHeight)
-                .fillMaxHeight(),
-            contentAlignment = Alignment.Center
-        ) {
-            Surface(
-                modifier = Modifier
-                    .padding(all = 6.dp)
-                    .heightIn(max = (maxHeight - 12.dp).coerceAtMost(dialogMxHeight))
-                    .wrapContentHeight(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = cardColor(false),
-                contentColor = onCardColor(),
-                shadowElevation = 6.dp
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .verticalScroll(rememberScrollState())
-                            .fillMaxWidth()
-                    ) {
-                        Text(
-                            text = message,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        PositionButton(
-                            modifier = Modifier.fillMaxWidth(),
-                            position = ButtonPosition.Top,
-                            onClick = onPrimary
-                        ) {
-                            MarqueeText(text = primaryText)
-                        }
-                        PositionFilledTonalButton(
-                            modifier = Modifier.fillMaxWidth(),
-                            position = ButtonPosition.Middle,
-                            onClick = onSecondary
-                        ) {
-                            MarqueeText(text = secondaryText)
-                        }
-                        PositionFilledTonalButton(
-                            modifier = Modifier.fillMaxWidth(),
-                            position = ButtonPosition.Bottom,
-                            onClick = onCancel
-                        ) {
-                            MarqueeText(text = stringResource(R.string.generic_cancel))
-                        }
-                    }
-                }
-            }
-        }
-    }
+    PclThreeChoiceDialog(
+        title = title,
+        content = message,
+        firstText = primaryText,
+        onFirst = onPrimary,
+        secondText = secondaryText,
+        onSecond = onSecondary,
+        cancelText = stringResource(R.string.generic_cancel),
+        onCancel = onCancel,
+    )
 }

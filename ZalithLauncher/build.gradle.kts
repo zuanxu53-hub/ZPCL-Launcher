@@ -208,7 +208,9 @@ androidComponents {
                     val task = tasks.named("merge${variantName}Assets").get() as MergeSourceSetFolders
                     task.inputs.property("lwjglArch", projectArch)
                     // 新增/修改清单生成逻辑时改这个数字，强制重跑合并（否则任务 UP-TO-DATE 会跳过 doLast）
-                    task.inputs.property("componentManifestVersion", 1)
+                    // 组件清单生成逻辑/组件内容变化时抬这个值，强制 mergeAssets 重跑并刷新 SHA-1 清单。
+                    // 2 = LWJGL 3.4.1 arm64 libshaderc.so 补回 spvSoftwareVersionString（MC 26.4+ 必需）。
+                    task.inputs.property("componentManifestVersion", 2)
                     task.doLast {
                         val assetsDir = task.outputDir.get().asFile
                         val tag = "JREAssetsCleanup"

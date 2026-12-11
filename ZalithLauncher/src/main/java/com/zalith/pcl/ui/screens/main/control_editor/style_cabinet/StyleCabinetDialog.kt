@@ -22,6 +22,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +44,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -56,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -69,6 +73,10 @@ import com.zalith.pcl.ui.components.MarqueeText
 import com.zalith.pcl.ui.components.SimpleAlertDialog
 import com.zalith.pcl.ui.components.WarningCard
 import com.zalith.pcl.ui.components.rememberDialogMaxHeight
+import com.zalith.pcl.ui.pcl2.theme.PclDimens
+import com.zalith.pcl.ui.pcl2.theme.PclTextStyle
+import com.zalith.pcl.ui.pcl2.theme.pclHairline
+import com.zalith.pcl.ui.pcl2.theme.pclPalette
 import com.zalith.pcl.ui.screens.main.control_editor.InfoLayoutItem
 import com.zalith.pcl.ui.screens.main.control_editor.edit_joystick.JoystickStylePreview
 import com.zalith.pcl.ui.screens.main.control_editor.edit_joystick.resolveThemeConfig
@@ -129,15 +137,17 @@ fun StyleCabinetDialog(
                     .fillMaxHeight(),
                 contentAlignment = Alignment.Center
             ) {
-                Surface(
+                // 与编辑器的其它弹窗统一到 PCL 蓝白卡片：外壳换成 Box + 描边圆角，
+                // 标题用 PCL 卡片标题样式。里头的过滤片与列表保持原样。
+                val p = pclPalette
+                Box(
                     modifier = Modifier
                         .padding(all = 3.dp)
                         .heightIn(max = (maxHeight - 6.dp).coerceAtMost(rememberDialogMaxHeight()))
-                        .wrapContentHeight(),
-                    shadowElevation = 3.dp,
-                    color = cardColor(false),
-                    contentColor = onCardColor(),
-                    shape = MaterialTheme.shapes.extraLarge
+                        .wrapContentHeight()
+                        .clip(RoundedCornerShape(PclDimens.msgCorner))
+                        .background(p.color8)
+                        .border(pclHairline(), p.color6, RoundedCornerShape(PclDimens.msgCorner)),
                 ) {
                     Column(
                         modifier = Modifier
@@ -149,9 +159,9 @@ fun StyleCabinetDialog(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            MarqueeText(
+                            Text(
                                 text = stringResource(R.string.control_editor_style_cabinet),
-                                style = MaterialTheme.typography.titleMedium
+                                style = PclTextStyle.cardTitle(p)
                             )
 
                             //类型过滤

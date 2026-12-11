@@ -65,9 +65,14 @@ data class GameDisplayLayout(
 ) {
     /**
      * 将全屏布局坐标换算为游戏渲染坐标
+     *
+     * 注意目标必须是 [renderSize]（游戏窗口真实尺寸），不是 [displaySize]。
+     * 之前传的是 displaySize：百分比规则下 displaySize 就是整块屏幕，等于没换算，
+     * 于是触控按屏幕尺寸发给游戏，而游戏窗口比屏幕小（如 75% 分辨率），
+     * 指针与点击落点整体偏移，越靠边越明显。
      */
     fun mapToGame(position: Offset): Offset {
-        return mapToWindow(position, displaySize.width, displaySize.height)
+        return mapToWindow(position, renderSize.width, renderSize.height)
     }
 
     /**
