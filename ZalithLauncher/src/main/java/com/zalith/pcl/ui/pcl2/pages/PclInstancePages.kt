@@ -2022,6 +2022,8 @@ private fun PclSelectGroupLabel(text: String) {
  */
 @Composable
 private fun PclSelectLeft() {
+    var showNextTransfer by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (showNextTransfer) NextTransferDialog { showNextTransfer = false }
     val context = LocalContext.current
     val runtime = LocalPclRuntime.current
     val scope = rememberCoroutineScope()
@@ -2348,6 +2350,15 @@ private fun PclSelectLeft() {
                 type = PclListItemType.Clickable,
                 height = 34.dp,
                 onClick = { modpackPicker.launch(arrayOf("*/*")) },
+            )
+        }
+        PclStaggerIn(nextIndex + 1) {
+            PclListItem(
+                title = "迁移到 ZPCL NEXT",
+                logo = PclIcons.selectAddExistFolder,
+                type = PclListItemType.Clickable,
+                height = 34.dp,
+                onClick = { showNextTransfer = true },
             )
         }
         Spacer(Modifier.height(10.dp))

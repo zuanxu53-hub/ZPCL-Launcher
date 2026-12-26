@@ -674,6 +674,9 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         return vmViewModel.screenSize.takeIf { it.width > 0 && it.height > 0 } ?: fallback
     }
 
+    // 首次布局和 Surface 重建都可能早于横屏配置到达，避免 SDL 以竖屏尺寸创建窗口。
+    private fun IntSize.landscapeSize() = if (height > width) IntSize(height, width) else this
+
     private var refreshSizeJob: Job? = null
     /**
      * 事件驱动的窗口尺寸刷新入口
@@ -695,7 +698,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
     ): IntSize {
         val newSize = withHandler {
             when (type) {
-                HandlerType.GAME -> computeGameRenderSize(screenSize)
+                HandlerType.GAME -> computeGameRenderSize(screenSize.landscapeSize())
                 HandlerType.JVM -> IntSize(
                     getDisplayFriendlyRes(screenSize.width, 0.8f),
                     getDisplayFriendlyRes(screenSize.height, 0.8f)
@@ -940,10 +943,11 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                 .fillMaxSize()
                 .background(Color.Black)
         ) {
-            val screenSize = rememberBoxSize()
+            val screenSize = rememberBoxSize().landscapeSize()
 
             val changed by vmViewModel.onConfigurationChanged.collectAsStateWithLifecycle()
             LaunchedEffect(screenSize, changed) {
+                if (screenSize.width <= 0 || screenSize.height <= 0) return@LaunchedEffect
                 vmViewModel.screenSize = screenSize
                 vmViewModel.screenSizeBridge.provideData(screenSize)
                 if (changed) {

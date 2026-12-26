@@ -321,6 +321,7 @@
         </provider>
     </application>
     <queries>
+        <package android:name="com.zpcl.next"/>
         <package android:name="net.kdt.pojavlaunch.ffmpeg"/>
         <package android:name="com.fcl.plugin.mobileglues"/>
         <intent>

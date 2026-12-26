@@ -315,7 +315,7 @@ internal fun PclDialogContainer(
  * @param buttons 「肯定按钮在前、取消在后」——这是 PCL 的顺序，别按 Android 习惯反过来。
  */
 @Composable
-private fun PclMsgFrame(
+internal fun PclMsgFrame(
     title: String,
     modifier: Modifier = Modifier,
     buttons: @Composable RowScope.() -> Unit,
